@@ -31,6 +31,8 @@ module Plotting
 #   - colors.jl      : COLORS, the concrete colours shared by every backend.
 #   - ir.jl          : the IR itself (pure data): Series, HLine/VLine, Annotation, Axes,
 #                      Leaf/HBox/VBox, Figure — plus deterministic leaf traversal.
+#   - attributes.jl  : the precedence rule between the attribute layers of a series
+#                      (defaults < render keywords < style), shared by every backend.
 #   - panel.jl       : Panel (a titled group of components, with its own x grid
 #                      and optional per-component style) + replaceable defaults.
 #   - combinators.jl : level-2 declarative layout: Stacked / Paired / Grid.
@@ -52,6 +54,7 @@ using ..Core: Core
 
 include(joinpath(@__DIR__, "colors.jl"))
 include(joinpath(@__DIR__, "ir.jl"))
+include(joinpath(@__DIR__, "attributes.jl"))
 include(joinpath(@__DIR__, "panel.jl"))
 include(joinpath(@__DIR__, "combinators.jl"))
 include(joinpath(@__DIR__, "lowering.jl"))

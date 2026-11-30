@@ -55,6 +55,21 @@ s = CTBase.Plotting.Series(
 )
 ```
 
+A series also has `defaults`, in the same vocabulary: the defaults of the producer of
+the IR (a case layer such as CTModels), kept apart from `style`, which holds what the user
+asked for this curve. The keywords given to `render` fall between the two (see
+[Precedence of the series attributes](@ref guide-plotting-precedence)).
+
+```@example plot
+s = CTBase.Plotting.Series(
+    [0.0, 1.0, 2.0],
+    [0.0, 1.0, 0.0];
+    label="x(t)",
+    style=(color=:blue,),
+    defaults=(linewidth=2,),
+)
+```
+
 [`CTBase.Plotting.HLine`](@ref) and [`CTBase.Plotting.VLine`](@ref) are reference lines drawn on top of series
 (e.g. box bounds, initial/final time markers).
 
@@ -309,7 +324,7 @@ renderer owns (`CTBasePlots._RESERVED_AXES_KEYS`: `subplot`, `legend`, `ylims`,
 The **Makie backend** (`CTBaseMakie._partition_user`) has nothing to introspect —
 Makie exposes no `attributes(:Series)` analogue — so it carries curated whitelists:
 `CTBaseMakie._SERIES_USER_KEYS` (`color`, `linewidth`, `linestyle`, `alpha`,
-`marker`, `markersize`, `label`) for series, `CTBaseMakie._AXIS_USER_KEYS` (a fixed
+`marker`, `markersize`, `label`, `seriestype`) for series, `CTBaseMakie._AXIS_USER_KEYS` (a fixed
 list of `Makie.Axis` constructor keys) plus `legend` / `ylims` for cells, with
 `CTBaseMakie._RESERVED_AXES_KEYS` protected. **A kwarg in neither whitelist is
 silently dropped** — a bare `Makie.Axis` throws on an unknown keyword, so unknown
@@ -324,6 +339,37 @@ For a case layer or a caller this means:
   style's `backend_kwargs` escape hatch, not in a `render` kwarg: only the matching
   backend honours it, and the Makie whitelist would drop it from a `render` call
   anyway.
+
+### [Precedence of the series attributes](@id guide-plotting-precedence)
+
+A series attribute can come from four places. Both backends merge them with the same
+rule, from the weakest to the strongest:
+
+| Layer | Set by | Example |
+| :--- | :--- | :--- |
+| `defaults` of the series (or of its `Panel`) | the case layer | `linewidth = 2` |
+| `label` of the series | the IR | `"x₁"` |
+| a series keyword of `render` / `render!` | the user, for every curve | `linewidth = 3` |
+| `style` of the series (or of its `Panel`) | the user, for one group of curves | `state_style = (linewidth = 4,)` |
+| `backend_kwargs` (of `defaults`, then of `style`) | anyone, raw backend options | `(fillalpha = 0.1,)` |
+
+So a keyword of the call overrides a default of the case layer, but not the style the
+user gave to one group. The rule is written once, in `CTBase.Plotting._series_attributes`:
+
+```@example plot
+s = CTBase.Plotting.Series(
+    [0.0, 1.0], [0.0, 1.0]; style=(color=:blue,), defaults=(linewidth=2,)
+)
+attrs, _ = CTBase.Plotting._series_attributes(s, (linewidth=3, color=:red))
+attrs
+```
+
+With Plots, the keys are first renamed to their canonical name, so the precedence does
+not depend on the spelling (`lw` or `linewidth`, `c` or `color`). With Makie, an
+attribute the plotting function rejects is dropped: `marker` / `markersize` on a line or
+a step series, `linewidth` / `linestyle` on a scatter series. The keywords of the call
+never reach the decorations (`HLine`, `VLine`, `Annotation`), and the draw order comes
+from the IR only (`z_order` in `style`, else in `defaults`).
 
 ### Colours and margins
 

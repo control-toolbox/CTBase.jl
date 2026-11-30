@@ -14,6 +14,11 @@ $(TYPEDEF)
 Supertype of rendering backends. A backend adds methods to [`CTBase.Plotting.render`](@extref) /
 [`CTBase.Plotting.render!`](@extref) on its concrete type from a weak-dependency extension; the
 fallback here errors when no backend is loaded.
+
+A backend draws each [`CTBase.Plotting.Series`](@extref) with the attributes resolved by
+`CTBase.Plotting._series_attributes`, so that every backend applies the same precedence,
+`defaults` < series keywords of the call < `style` < `backend_kwargs`, and in the order
+given by `CTBase.Plotting._z_rank(CTBase.Plotting._z_order(s))`.
 """
 abstract type AbstractPlottingBackend end
 
@@ -60,6 +65,10 @@ $(TYPEDSIGNATURES)
 
 Render `fig` into a backend figure. Fallback (backend extension not loaded) errors
 with an `ExtensionError`; a backend extension overrides this on its concrete type.
+
+The series keywords among `kwargs` (`color`, `linewidth`, `label`, …) apply to every
+series of `fig`, above the `defaults` of a series and below its `style` (see
+[`CTBase.Plotting.Series`](@extref)); they do not reach the decorations.
 """
 function render(b::AbstractPlottingBackend, ::Figure; kwargs...)
     return throw(Exceptions.ExtensionError(_weakdep(b)))

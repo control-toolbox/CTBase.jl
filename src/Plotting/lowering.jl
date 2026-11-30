@@ -134,7 +134,7 @@ function _lower_split(p::Panel, x, time_name, vlines, hlines, annotations=Annota
     for i in 1:k
         y = p.data[:, i]
         ax = Axes(
-            [Series(x, y; label="", style=component_style(p, i))];
+            [Series(x, y; label="", style=component_style(p, i), defaults=p.defaults)];
             title=(i == 1 ? p.title : ""),
             ylabel=p.labels[i],
             xlabel=(i == k ? time_name : ""),
@@ -156,7 +156,13 @@ components overlaid and a legend to distinguish them, carrying every decoration.
 function _lower_group(p::Panel, x, time_name, vlines, hlines, annotations=Annotation[])
     k = n_components(p)
     series = [
-        Series(x, p.data[:, i]; label=p.labels[i], style=component_style(p, i)) for i in 1:k
+        Series(
+            x,
+            p.data[:, i];
+            label=p.labels[i],
+            style=component_style(p, i),
+            defaults=p.defaults,
+        ) for i in 1:k
     ]
     merged = AbstractDecoration[]
     for hl in hlines
