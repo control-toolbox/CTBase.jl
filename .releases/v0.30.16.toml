@@ -1,0 +1,38 @@
+# The request of the release of CTBase v0.30.16, for the release workflow of CTActions.
+# Written by `release.jl facts`, completed by the agent after the human's validation, checked
+# by `release.jl request` and again by the workflow. The proposal is in .releases/v0.30.16.md.
+
+[release]
+package = "CTBase"
+version = "0.30.16"
+kind = "stable"
+mode = "autonomous"
+requested_by = "ocots"
+reference = "0.30.15"
+base = "880a1bda9b90729c27160d4ce526a0c53ba0c8f2"
+
+[versions]
+ct_agents = "v0.5.0"
+ct_conventions = "v0.15.0"
+ctactions = "dc60661"
+
+[facts]
+expected_version = "0.30.16"
+breaking = false
+feature = true
+rel4 = true
+rel7 = 9
+jump = "none"
+labels = ["run breakage", "run ci github-runner", "run documentation", "documentation push preview"]
+
+[[review]]
+id = "wording-5c973a23"
+what = "under `### 🐛 Bug Fixes`, “renamed”: **Plots: the precedence does not depend on how an attribute is spelled**: the keys of every layer are renamed to the canonical names of Plots before merging, so…"
+verdict = "covered"
+note = "The keys are renamed inside the Plots backend, before merging the layers of a series; no public name is renamed. The behaviour change (an alias and the canonical name are one attribute) is in the changelog and in the Non-breaking note of BREAKING.md."
+
+[[review]]
+id = "wording-2298df5e"
+what = "under `### 🐛 Bug Fixes`, “no longer”: **Makie: a series hidden by its style stays hidden**: `alpha = 0` in the style is no longer overridden by an `alpha` keyword of the call."
+verdict = "covered"
+note = "A bug fix: alpha = 0 in the style of a series is no longer overridden by a keyword of the call. It follows from the new precedence rule, described in the changelog and in the Non-breaking note of BREAKING.md."
