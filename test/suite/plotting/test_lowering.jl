@@ -145,6 +145,36 @@ function test_lowering()
             Test.@test ls[1].axes.series[1].style == (color=1,)
             Test.@test ls[2].axes.series[1].style == (color=2,)
         end
+
+        Test.@testset "defaults: kept apart from the style and given to every series" begin
+            # no defaults: empty, and the positional constructor still works
+            p0 = Plotting.Panel(t, [t 2t])
+            Test.@test p0.defaults == NamedTuple()
+            pp = Plotting.Panel(
+                p0.x, p0.title, p0.labels, p0.data, (color=1,), NamedTuple[]
+            )
+            Test.@test pp isa Plotting.Panel
+            Test.@test pp.defaults == NamedTuple()
+            # defaults shared by every component, in both layouts, next to the style
+            p = Plotting.Panel(
+                t,
+                [t 2t];
+                labels=["a", "b"],
+                styles=[(color=1,), (color=2,)],
+                defaults=(linewidth=2, seriestype=:steppost),
+            )
+            for layout in (:split, :group)
+                series = [
+                    s for l in Plotting.leaves(Plotting.lower(p; layout=layout)) for
+                    s in l.axes.series
+                ]
+                Test.@test length(series) == 2
+                Test.@test all(
+                    s -> s.defaults == (linewidth=2, seriestype=:steppost), series
+                )
+                Test.@test [s.style for s in series] == [(color=1,), (color=2,)]
+            end
+        end
     end
     return nothing
 end

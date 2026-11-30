@@ -19,6 +19,11 @@ Each panel carries **its own** time grid `x` (so different groups may live on
 different grids) and, optionally, a per-component `styles` vector (finer than the
 single shared `style`). `data` is `(n_times, n_components)`.
 
+`style` / `styles` hold what the user asked for; `defaults` holds the defaults of the
+case layer (e.g. a preferred line width), shared by every component. Both are handed
+to each [`CTBase.Plotting.Series`](@extref) by the lowering, so that the series keywords given to
+[`CTBase.Plotting.render`](@extref) override `defaults` but not `style`.
+
 # Fields
 $(TYPEDFIELDS)
 """
@@ -29,6 +34,7 @@ struct Panel
     data::Matrix{Float64}       # (n_times, n_components)
     style::NamedTuple           # shared default style
     styles::Vector{NamedTuple}  # [] -> use `style`; else one style per component
+    defaults::NamedTuple        # case-layer defaults, below the user's render keywords
 end
 
 function Panel(
@@ -38,6 +44,7 @@ function Panel(
     labels::AbstractVector=String[],
     style::NamedTuple=NamedTuple(),
     styles::AbstractVector=NamedTuple[],
+    defaults::NamedTuple=NamedTuple(),
 )
     n, k = size(data)
     length(x) == n || throw(
@@ -64,8 +71,31 @@ function Panel(
         ),
     )
     return Panel(
-        collect(Float64, x), String(title), lbls, collect(Float64, data), style, sty
+        collect(Float64, x),
+        String(title),
+        lbls,
+        collect(Float64, data),
+        style,
+        sty,
+        defaults,
     )
+end
+
+"""
+$(TYPEDSIGNATURES)
+
+Positional constructor without `defaults` (kept for the callers written before the
+field existed): the panel has no case-layer defaults.
+"""
+function Panel(
+    x::Vector{Float64},
+    title::String,
+    labels::Vector{String},
+    data::Matrix{Float64},
+    style::NamedTuple,
+    styles::Vector{NamedTuple},
+)
+    return Panel(x, title, labels, data, style, styles, NamedTuple())
 end
 
 """

@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### ✨ New Features
+
+- **Producer defaults in the plotting IR** ([#672](https://github.com/control-toolbox/CTBase.jl/issues/672)): `Plotting.Series` and `Plotting.Panel` take a `defaults` keyword, kept apart from `style`. A case layer puts there its own defaults (a line width, a series type), and the user's group style in `style`. The lowering gives the `defaults` of a panel to each of its series, and the pretty display shows them.
+
+### 🐛 Bug Fixes
+
+- **One precedence rule for the attributes of a series, the same with Plots and Makie** ([#672](https://github.com/control-toolbox/CTBase.jl/issues/672)): `defaults` < the series keywords of `render` / `render!` < `style` < `backend_kwargs`. The rule lives once in `Plotting._series_attributes`, which both backends call. Before, Plots let the style overwrite a keyword of the call even when the style only held a default (`plot(sol; linewidth=3)` kept a width of 2), and Makie let the keyword overwrite the style of the series (`color=:red` beat `state_style=(color=:blue,)`).
+- **Plots: the precedence does not depend on how an attribute is spelled**: the keys of every layer are renamed to the canonical names of Plots before merging, so `lw` and `linewidth`, `c` and `color` are one attribute. Before, an alias in the call won over the canonical name in the style.
+- **Makie: no crash on a keyword foreign to the plot type**: `marker` / `markersize` are dropped from a `lines!` / `stairs!` series and `linewidth` / `linestyle` from a `scatter!` series; before, `Makie.plot(sol; marker=:circle)` threw `Invalid attribute`. A `seriestype` keyword is now honoured, as with Plots, unless the style of the series sets one.
+- **Makie: a series hidden by its style stays hidden**: `alpha = 0` in the style is no longer overridden by an `alpha` keyword of the call.
+
+### 🔄 Refactoring
+
+- The draw order (`z_order`, now read from `style` then `defaults`) and its ranking are shared by the backends (`Plotting._z_order`, `Plotting._z_rank`) instead of being duplicated in each extension.
+
+### 🧪 Testing
+
+- `test_attributes.jl` tests the precedence rule without backend; `test_precedence.jl` draws one table of cases with Plots and with Makie and reads back the native objects, so a backend that departs from the rule, or from the other backend, fails.
+
+### ✅ Compatibility
+
+- **No breaking change in the API**: `defaults` is a new keyword with an empty default, and the positional constructors `Series(x, y, label, style)` and `Panel(x, title, labels, data, style, styles)` are kept. **Behaviour change with Makie**: the style of a series now wins over a keyword of the call. A case layer that keeps its defaults in `style` (CTModels ≤ 0.21.3) sees `plot(sol; linewidth=3)` ignored with both backends until it moves them to `defaults`.
+
 ## [0.30.15] - 2026-11-24
 
 ### ✨ New Features

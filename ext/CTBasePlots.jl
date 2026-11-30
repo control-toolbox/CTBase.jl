@@ -105,28 +105,6 @@ end
 """
 $(TYPEDSIGNATURES)
 
-Extract the `z_order` from a style `NamedTuple`, defaulting to `:normal`.
-"""
-_z(style::NamedTuple) = get(style, :z_order, :normal)
-
-"""
-$(TYPEDSIGNATURES)
-
-Map a `z_order` symbol to a numeric rank for draw-order sorting: `:back` → 0,
-`:normal` → 1, `:front` → 2.
-"""
-_z_rank(z::Symbol) =
-    if z === :back
-        0
-    elseif z === :front
-        2
-    else
-        1
-    end
-
-"""
-$(TYPEDSIGNATURES)
-
 Names under which a keyword is accepted as an attribute of a series: the canonical names
 of `Plots.attributes(:Series)` and every alias of Plots (`color` for `seriescolor`, `lw`
 for `linewidth`, `ls` for `linestyle`, …).
@@ -190,19 +168,52 @@ end
 """
 $(TYPEDSIGNATURES)
 
-Draw a single [`CTBase.Plotting.Series`](@extref) `s` into subplot `sp` of plot `p`, forwarding
-`user` keyword arguments and the translated series style.
+Map a series attribute name to its canonical name in Plots (`lw` → `linewidth`, `c` and
+`color` → `seriescolor`, …); a name that is not a series attribute is returned as is.
+"""
+function _canonical(k::Symbol)
+    if isempty(_CANONICAL)
+        for c in Plots.attributes(:Series)
+            _CANONICAL[c] = c
+            for a in Plots.aliases(c)
+                _CANONICAL[a] = c
+            end
+        end
+    end
+    return get(_CANONICAL, k, k)
+end
+
+"""
+    _CANONICAL
+
+Cache of [`_canonical`](@ref): every series attribute name of Plots, canonical or alias,
+mapped to its canonical name. Filled on first use.
+"""
+const _CANONICAL = Dict{Symbol,Symbol}()
+
+"""
+$(TYPEDSIGNATURES)
+
+Keyword arguments of `Plots.plot!` for the series `s`: the layers of `s` and the series
+keywords `user` resolved by `CTBase.Plotting._series_attributes` under the canonical
+names of Plots (so `lw` and `linewidth` are one attribute), `z_order` dropped (it drives
+the draw order), `backend_kwargs` last.
+"""
+function _series_kwargs(s::Plotting.Series, user::NamedTuple)
+    attrs, bk = Plotting._series_attributes(s, user; canon=_canonical)
+    kept = NamedTuple(p for p in pairs(attrs) if p[1] !== :z_order)
+    return merge(kept, bk)
+end
+
+"""
+$(TYPEDSIGNATURES)
+
+Draw a single [`CTBase.Plotting.Series`](@extref) `s` into subplot `sp` of plot `p`, with the
+attributes of [`_series_kwargs`](@ref): the `user` keywords override the defaults of
+the series, but not its style.
 """
 function _draw_series!(p, s::Plotting.Series, sp::Int; user...)
-    Plots.plot!(
-        p,
-        s.x,
-        s.y;
-        subplot=sp,
-        label=(isempty(s.label) ? "" : s.label),
-        user...,
-        _translate_style(s.style)...,
-    )
+    Plots.plot!(p, s.x, s.y; subplot=sp, _series_kwargs(s, NamedTuple(user))...)
     return p
 end
 
@@ -299,7 +310,10 @@ function _draw_axes!(
     series_user=NamedTuple(),
     axes_user=NamedTuple(),
 )
-    order = sortperm(collect(1:length(ax.series)); by=i -> _z_rank(_z(ax.series[i].style)))
+    order = sortperm(
+        collect(1:length(ax.series));
+        by=i -> Plotting._z_rank(Plotting._z_order(ax.series[i])),
+    )
     for i in order
         _draw_series!(p, ax.series[i], sp; series_user...)
     end

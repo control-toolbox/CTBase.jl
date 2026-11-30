@@ -11,10 +11,16 @@ One plotted curve: a set of `(x, y)` points. Used both for time series (`x` a ti
 grid) and for phase plots (`x`, `y` two state components). An empty `label` draws
 no legend entry.
 
-`style` uses the neutral, backend-agnostic vocabulary — `color`, `linewidth`,
-`linestyle`, `alpha`, `seriestype` (`:path`, `:steppost`, `:scatter`), `z_order`
-(`:back`/`:front`) — plus `backend_kwargs::NamedTuple` as an escape hatch for
+`style` and `defaults` use the neutral, backend-agnostic vocabulary — `color`,
+`linewidth`, `linestyle`, `alpha`, `seriestype` (`:path`, `:steppost`, `:scatter`),
+`z_order` (`:back`/`:front`) — plus `backend_kwargs::NamedTuple` as an escape hatch for
 backend-specific attributes (decision D2).
+
+`defaults` holds the defaults of the producer of the IR (e.g. a line width it prefers),
+`style` the attributes the user asked for this very series. The two are kept apart
+so that the series keywords given to [`CTBase.Plotting.render`](@extref) fall between
+them: `defaults` < render keywords < `style`, the same rule for every backend (see
+`CTBase.Plotting._series_attributes`).
 
 # Fields
 $(TYPEDFIELDS)
@@ -24,6 +30,7 @@ struct Series
     y::Vector{Float64}
     label::String
     style::NamedTuple
+    defaults::NamedTuple
 end
 
 function Series(
@@ -31,6 +38,7 @@ function Series(
     y::AbstractVector;
     label::AbstractString="",
     style::NamedTuple=NamedTuple(),
+    defaults::NamedTuple=NamedTuple(),
 )
     length(x) == length(y) || throw(
         Exceptions.IncorrectArgument(
@@ -39,7 +47,17 @@ function Series(
             expected="length(x) == length(y)",
         ),
     )
-    return Series(collect(Float64, x), collect(Float64, y), String(label), style)
+    return Series(collect(Float64, x), collect(Float64, y), String(label), style, defaults)
+end
+
+"""
+$(TYPEDSIGNATURES)
+
+Positional constructor without `defaults` (kept for the callers written before the
+field existed): the series has no producer defaults.
+"""
+function Series(x::Vector{Float64}, y::Vector{Float64}, label::String, style::NamedTuple)
+    return Series(x, y, label, style, NamedTuple())
 end
 
 """
@@ -403,6 +421,9 @@ function Base.show(io::IO, ::MIME"text/plain", s::Series)
     if !isempty(s.style)
         print(io, "\n  style: ", fmt.value, s.style, fmt.reset)
     end
+    if !isempty(s.defaults)
+        print(io, "\n  defaults: ", fmt.value, s.defaults, fmt.reset)
+    end
 end
 
 """
@@ -553,6 +574,10 @@ function _show_axes(io::IO, ax::Axes, prefix::String)
             if !isempty(s.style)
                 print(io, "\n", prefix, cont, "  style: ")
                 print(io, fmt.value, s.style, fmt.reset)
+            end
+            if !isempty(s.defaults)
+                print(io, "\n", prefix, cont, "  defaults: ")
+                print(io, fmt.value, s.defaults, fmt.reset)
             end
         elseif length(item) == 1
             d = item[1]

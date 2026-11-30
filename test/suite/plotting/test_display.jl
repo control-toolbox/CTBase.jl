@@ -148,6 +148,26 @@ function test_display()
                 Test.@test occursin("color", out)
             end
 
+            Test.@testset "Series pretty — defaults shown apart from the style" begin
+                s = Plotting.Series(
+                    [0.0, 1.0], [0.0, 1.0]; style=(color=:blue,), defaults=(linewidth=2,)
+                )
+                out = _sprint_plain(s)
+                Test.@test occursin("style: (color = :blue,)", out)
+                Test.@test occursin("defaults: (linewidth = 2,)", out)
+                # nothing to show: no line at all
+                Test.@test !occursin("defaults", _sprint_plain(_series("x", 2)))
+            end
+
+            Test.@testset "Axes pretty — series defaults" begin
+                ax = Plotting.Axes([
+                    Plotting.Series([0.0, 1.0], [0.0, 1.0]; defaults=(linewidth=2,))
+                ])
+                out = _sprint_plain(ax)
+                Test.@test occursin("defaults: (linewidth = 2,)", out)
+                Test.@test !occursin("style", out)
+            end
+
             Test.@testset "Series pretty — single point" begin
                 s = _series("pt", 1)
                 out = _sprint_plain(s)

@@ -28,6 +28,22 @@ function test_ir()
             )
         end
 
+        Test.@testset "Series defaults: kept apart from the style" begin
+            s = Plotting.Series([0.0, 1.0], [2.0, 3.0])
+            Test.@test s.defaults == NamedTuple()
+            s2 = Plotting.Series(
+                [0.0, 1.0], [2.0, 3.0]; style=(color=:red,), defaults=(linewidth=2,)
+            )
+            Test.@test s2.style == (color=:red,)
+            Test.@test s2.defaults == (linewidth=2,)
+            # positional constructor of the callers written before `defaults`
+            s3 = Plotting.Series([0.0, 1.0], [2.0, 3.0], "u", (color=:red,))
+            Test.@test s3 isa Plotting.Series
+            Test.@test s3.label == "u"
+            Test.@test s3.style == (color=:red,)
+            Test.@test s3.defaults == NamedTuple()
+        end
+
         Test.@testset "HLine / VLine / AbstractDecoration" begin
             Test.@test Plotting.HLine(1).value === 1.0
             Test.@test Plotting.VLine(2.0; style=(color=:red,)).style == (color=:red,)

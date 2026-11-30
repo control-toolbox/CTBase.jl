@@ -32,35 +32,6 @@ _makie_color(c::Integer) = Makie.Cycled(c)
 _makie_color(c) = c
 
 """
-$(TYPEDSIGNATURES)
-
-Return the neutral `seriestype` of a style `NamedTuple` (`:path` when absent).
-"""
-_seriestype(style::NamedTuple) = get(style, :seriestype, :path)
-
-"""
-$(TYPEDSIGNATURES)
-
-Return the `z_order` of a style `NamedTuple`, defaulting to `:normal`.
-"""
-_z(style::NamedTuple) = get(style, :z_order, :normal)
-
-"""
-$(TYPEDSIGNATURES)
-
-Map a `z_order` symbol to a numeric rank for draw-order sorting: `:back` → 0,
-`:normal` → 1, `:front` → 2 (same ranking as the Plots backend).
-"""
-_z_rank(z::Symbol) =
-    if z === :back
-        0
-    elseif z === :front
-        2
-    else
-        1
-    end
-
-"""
     _STYLE_DROP
 
 Style keys consumed by the renderer itself (not forwarded as plot attributes):
@@ -88,24 +59,31 @@ function _translate_style(style::NamedTuple)
 end
 
 """
-$(TYPEDSIGNATURES)
+    _LINE_ONLY
 
-Drop line-only attributes (`linewidth`, `linestyle`) that `Makie.scatter!` rejects.
+Attributes of a line that `Makie.scatter!` rejects: dropped from a `:scatter` series.
 """
-function _drop_line_attrs(nt::NamedTuple)
-    return NamedTuple(p for p in pairs(nt) if p[1] !== :linewidth && p[1] !== :linestyle)
-end
+const _LINE_ONLY = (:linewidth, :linestyle)
+
+"""
+    _MARKER_ONLY
+
+Attributes of a marker that `Makie.lines!` and `Makie.stairs!` reject: dropped from a
+`:path` or `:steppost` series.
+"""
+const _MARKER_ONLY = (:marker, :markersize)
 
 # --- user keyword-argument partition -----------------------------------------
 
 """
     _SERIES_USER_KEYS
 
-User keyword arguments forwarded to every series plot (`lines!` / `stairs!` /
-`scatter!`).
+User keyword arguments forwarded to every series, below its style (see
+[`_draw_one!`](@ref)). `seriestype` picks the plotting function (`lines!` / `stairs!` /
+`scatter!`) when the series does not set one in its style.
 """
 const _SERIES_USER_KEYS = (
-    :color, :linewidth, :linestyle, :alpha, :marker, :markersize, :label
+    :color, :linewidth, :linestyle, :alpha, :marker, :markersize, :label, :seriestype
 )
 
 """
@@ -155,8 +133,7 @@ function _partition_user(; kwargs...)
     axs = NamedTuple()
     for (k, v) in kwargs
         if k in _SERIES_USER_KEYS
-            vv = k === :color ? _makie_color(v) : v
-            series = merge(series, NamedTuple{(k,)}((vv,)))
+            series = merge(series, NamedTuple{(k,)}((v,)))
         elseif k === :legend || k === :ylims || k in _AXIS_USER_KEYS
             axs = merge(axs, NamedTuple{(k,)}((v,)))
         end
@@ -215,21 +192,27 @@ end
 """
 $(TYPEDSIGNATURES)
 
-Draw one [`CTBase.Plotting.Series`](@extref) into `axis`, dispatching on its neutral
-`seriestype`: `:path` → `Makie.lines!`, `:steppost` → `Makie.stairs!(…; step=:post)`,
-`:scatter` → `Makie.scatter!`. `user` keyword arguments and the translated style
-are forwarded.
+Draw one [`CTBase.Plotting.Series`](@extref) into `axis`. Its attributes and the `user`
+keywords are resolved by `CTBase.Plotting._series_attributes` (the `user` keywords
+override the defaults of the series, but not its style), then the resolved neutral
+`seriestype` picks the plotting function: `:path` → `Makie.lines!`, `:steppost` →
+`Makie.stairs!(…; step=:post)`, `:scatter` → `Makie.scatter!`. The attributes the
+chosen function rejects ([`_LINE_ONLY`](@ref), [`_MARKER_ONLY`](@ref)) are dropped;
+`backend_kwargs` are forwarded last, as given.
 """
 function _draw_one!(axis, s::Plotting.Series; user...)
-    attrs = _translate_style(s.style)
-    lbl = isempty(s.label) ? nothing : s.label
-    st = _seriestype(s.style)
+    attrs, bk = Plotting._series_attributes(s, NamedTuple(user))
+    st = get(attrs, :seriestype, :path)
+    lbl = attrs.label
+    lbl = (lbl isa AbstractString && isempty(lbl)) ? nothing : lbl
+    drop = st === :scatter ? _LINE_ONLY : _MARKER_ONLY
+    kw = merge(_translate_style(NamedTuple(p for p in pairs(attrs) if !(p[1] in drop))), bk)
     if st === :steppost
-        Makie.stairs!(axis, s.x, s.y; step=:post, label=lbl, attrs..., user...)
+        Makie.stairs!(axis, s.x, s.y; step=:post, label=lbl, kw...)
     elseif st === :scatter
-        Makie.scatter!(axis, s.x, s.y; label=lbl, _drop_line_attrs(attrs)..., user...)
+        Makie.scatter!(axis, s.x, s.y; label=lbl, kw...)
     else
-        Makie.lines!(axis, s.x, s.y; label=lbl, attrs..., user...)
+        Makie.lines!(axis, s.x, s.y; label=lbl, kw...)
     end
     return axis
 end
@@ -339,7 +322,10 @@ function _draw_into_axis!(
     legend::Union{Bool,Symbol,Nothing}=nothing,
     overlay::Bool=false,
 )
-    order = sortperm(collect(1:length(ax.series)); by=i -> _z_rank(_z(ax.series[i].style)))
+    order = sortperm(
+        collect(1:length(ax.series));
+        by=i -> Plotting._z_rank(Plotting._z_order(ax.series[i])),
+    )
     for i in order
         _draw_one!(axis, ax.series[i]; series_user...)
     end
