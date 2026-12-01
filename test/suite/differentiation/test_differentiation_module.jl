@@ -31,6 +31,7 @@ const EXPORTED_CONCRETE_TYPES = (:DifferentiationInterface,)
 
 const EXPORTED_FUNCTIONS = (
     :ad_backend,
+    :as_ad_backend,
     :hamiltonian_gradient,
     :pseudo_hamiltonian_gradient,
     :pseudo_hamiltonian_control_gradient,
