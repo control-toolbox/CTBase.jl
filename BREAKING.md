@@ -2,7 +2,7 @@
 
 This document outlines all breaking changes introduced in CTBase v0.18.0-beta compared to v0.17.4. Use this guide to migrate your code and understand the impact of these changes.
 
-## Non-breaking note (Unreleased)
+## Non-breaking note (0.30.17)
 
 - **`Differentiation.as_ad_backend`** ([#676](https://github.com/control-toolbox/CTBase.jl/issues/676)): a new exported function of `Differentiation`, which turns an ADTypes backend into a `DifferentiationInterface{CPU}` and returns a strategy as it is. **No breaking change**: an addition; no migration required.
 

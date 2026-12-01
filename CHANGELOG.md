@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.30.17] - 2026-12-01
+
 ### ✨ New Features
 
 - **`Differentiation.as_ad_backend`** ([#676](https://github.com/control-toolbox/CTBase.jl/issues/676), [#677](https://github.com/control-toolbox/CTBase.jl/pull/677)): turns the value of an `ad_backend=` keyword into a strategy. A strategy (`AbstractADBackend`) is returned as it is; an ADTypes backend, such as `AutoForwardDiff(chunksize=1)`, is wrapped in a `DifferentiationInterface{CPU}`. CTLie and CTFlows call it, so that every `ad_backend=` keyword accepts both forms, as `Flow(…; ad_backend=AutoForwardDiff())` already does. A GPU backend still needs the strategy, `DifferentiationInterface{GPU}(…)`.
