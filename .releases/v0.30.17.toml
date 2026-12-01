@@ -1,0 +1,32 @@
+# The request of the release of CTBase v0.30.17, for the release workflow of CTActions.
+# Written by `release.jl facts`, completed by the agent after the human's validation, checked
+# by `release.jl request` and again by the workflow. The proposal is in .releases/v0.30.17.md.
+
+[release]
+package = "CTBase"
+version = "0.30.17"
+kind = "stable"
+mode = "autonomous"            # supervised or autonomous: the human's choice
+requested_by = "ocots"    # the GitHub login of the person who validated the proposal
+reference = "0.30.16"
+base = "42a1883b4fe2403cc35f6649134191482bc92eec"
+
+[versions]
+ct_agents = "v0.5.0"
+ct_conventions = "v0.15.0"
+ctactions = "1e3c803"
+
+[facts]
+expected_version = "0.30.17"
+breaking = false
+feature = true
+rel4 = true
+rel7 = 2
+jump = "none"
+labels = ["run breakage", "run ci github-runner", "run documentation", "documentation push preview"]
+
+[[review]]
+id = "pr-677"
+what = "#677 Differentiation.as_ad_backend: an ad_backend value as a strategy — touches src; not cited in the changelog since `v0.30.16`"
+verdict = "covered"   # covered, added, not-user-facing
+note = "Described under ✨ New Features of [Unreleased] (Differentiation.as_ad_backend); the entry now cites #677 next to the issue #676."
