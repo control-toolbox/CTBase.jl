@@ -210,3 +210,64 @@ See also: [`CTBase.Differentiation.ad_backend`](@extref).
 function ad_backend(backend::DifferentiationInterface)
     return Base.get(Strategies.options(backend), Val(:ad_backend))
 end
+
+"""
+$(TYPEDSIGNATURES)
+
+Return the AD backend strategy `backend` itself.
+
+This is the identity half of the conversion that lets an `ad_backend=` keyword accept both
+forms: a strategy, returned as it is, or an ADTypes backend, wrapped in a
+[`CTBase.Differentiation.DifferentiationInterface`](@extref) (see the other method).
+
+# Arguments
+- `backend::AbstractADBackend`: An AD backend strategy.
+
+# Returns
+- `AbstractADBackend`: `backend`, unchanged (same object).
+
+# Example
+```julia-repl
+julia> using CTBase: Differentiation
+
+julia> b = Differentiation.DifferentiationInterface();
+
+julia> Differentiation.as_ad_backend(b) === b
+true
+```
+
+See also: [`CTBase.Differentiation.ad_backend`](@extref).
+"""
+as_ad_backend(backend::AbstractADBackend) = backend
+
+"""
+$(TYPEDSIGNATURES)
+
+Wrap an ADTypes backend in a [`CTBase.Differentiation.DifferentiationInterface`](@extref)
+strategy, with the default (CPU) parameter.
+
+Packages whose `ad_backend=` keyword carries a strategy call this function, so that their
+users may also pass the ADTypes backend directly, as they would to the routed `ad_backend`
+option of the `:di` strategy. A GPU backend still needs the strategy, built with its
+parameter: `DifferentiationInterface{GPU}(; ad_backend=…)`.
+
+# Arguments
+- `t::ADTypes.AbstractADType`: An ADTypes backend, e.g. `AutoForwardDiff(chunksize=1)`.
+
+# Returns
+- `DifferentiationInterface{CPU}`: The strategy whose `:ad_backend` option is `t`.
+
+# Example
+```julia-repl
+julia> using CTBase: Differentiation; using ADTypes: AutoForwardDiff
+
+julia> b = Differentiation.as_ad_backend(AutoForwardDiff());
+
+julia> Differentiation.ad_backend(b)
+AutoForwardDiff()
+```
+
+See also: [`CTBase.Differentiation.ad_backend`](@extref),
+[`CTBase.Differentiation.DifferentiationInterface`](@extref).
+"""
+as_ad_backend(t::ADTypes.AbstractADType) = DifferentiationInterface(; ad_backend=t)

@@ -2,6 +2,10 @@
 
 This document outlines all breaking changes introduced in CTBase v0.18.0-beta compared to v0.17.4. Use this guide to migrate your code and understand the impact of these changes.
 
+## Non-breaking note (Unreleased)
+
+- **`Differentiation.as_ad_backend`** ([#676](https://github.com/control-toolbox/CTBase.jl/issues/676)): a new exported function of `Differentiation`, which turns an ADTypes backend into a `DifferentiationInterface{CPU}` and returns a strategy as it is. **No breaking change**: an addition; no migration required.
+
 ## Non-breaking note (0.30.16)
 
 - **Plotting: one precedence rule for the attributes of a series, the same with Plots and Makie** ([#672](https://github.com/control-toolbox/CTBase.jl/issues/672)). The attributes of a series are merged as `defaults` < the series keywords of `render` / `render!` < `style` < `backend_kwargs`. `Plotting.Series` and `Plotting.Panel` take a new keyword `defaults`, empty by default, and the positional constructors without it are kept. **No breaking change**: no public signature, type or name changed. The behaviour changes where the two backends disagreed:
