@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.30.16] - 2026-12-01
+
 ### ✨ New Features
 
 - **Producer defaults in the plotting IR** ([#672](https://github.com/control-toolbox/CTBase.jl/issues/672)): `Plotting.Series` and `Plotting.Panel` take a `defaults` keyword, kept apart from `style`. A case layer puts there its own defaults (a line width, a series type), and the user's group style in `style`. The lowering gives the `defaults` of a panel to each of its series, and the pretty display shows them.

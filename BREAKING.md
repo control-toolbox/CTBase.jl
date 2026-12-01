@@ -2,7 +2,7 @@
 
 This document outlines all breaking changes introduced in CTBase v0.18.0-beta compared to v0.17.4. Use this guide to migrate your code and understand the impact of these changes.
 
-## Non-breaking note (Unreleased)
+## Non-breaking note (0.30.16)
 
 - **Plotting: one precedence rule for the attributes of a series, the same with Plots and Makie** ([#672](https://github.com/control-toolbox/CTBase.jl/issues/672)). The attributes of a series are merged as `defaults` < the series keywords of `render` / `render!` < `style` < `backend_kwargs`. `Plotting.Series` and `Plotting.Panel` take a new keyword `defaults`, empty by default, and the positional constructors without it are kept. **No breaking change**: no public signature, type or name changed. The behaviour changes where the two backends disagreed:
   - With **Makie**, the `style` of a series now wins over the same attribute given to `render`, as it already did with Plots: `plot(sol, :state; color=:red, state_style=(color=:blue,))` draws in blue. A keyword of `render` that the plotting function rejects (`marker` for a line, `linewidth` for a scatter series) is dropped instead of throwing `Invalid attribute`, and a `seriestype` keyword is honoured.
