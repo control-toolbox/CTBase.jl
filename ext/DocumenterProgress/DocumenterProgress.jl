@@ -20,6 +20,7 @@ using Documenter: Documenter
 
 include("options.jl")
 include("stages.jl")
+include("report.jl")
 include("entry_point.jl")
 
 end

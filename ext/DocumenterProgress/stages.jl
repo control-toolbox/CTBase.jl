@@ -108,8 +108,14 @@ function Documenter.Selectors.runner(::Type{ProgressEnd}, doc::Documenter.Docume
     run === nothing && return nothing
     _end_page!(run, doc)
     Base.cumulative_compile_timing(false)
-    elapsed = time() - run.t_start
-    n = length(run.records)
-    _say(run, :blue, "──", " $(n) pages in $(_fmt_duration(elapsed))")
+    summary = _summarize(run.records, run.config, time() - run.t_start)
+    head, lines = _render(summary, run.config)
+    _say(run, :blue, "──", " " * head)
+    foreach(l -> println(_io(run), "   ", l), lines)
+    path = run.config.tsv_path
+    if path !== nothing
+        _write_tsv(path, run.records)
+        println(_io(run), "   page times written to ", path)
+    end
     return nothing
 end
