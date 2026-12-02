@@ -78,6 +78,7 @@ using ..Strategies
 include(joinpath(@__DIR__, "default.jl"))
 include(joinpath(@__DIR__, "abstract_ad_backend.jl"))
 include(joinpath(@__DIR__, "materialize.jl"))
+include(joinpath(@__DIR__, "ad_function.jl"))
 include(joinpath(@__DIR__, "differentiation_interface.jl"))
 
 # ==============================================================================
