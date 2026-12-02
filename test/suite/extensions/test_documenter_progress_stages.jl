@@ -116,6 +116,34 @@ function test_documenter_progress_stages()
             Test.@test occursin("4 pages in", out)
         end
 
+        Test.@testset "A relative `tsv_path` is taken from the caller's directory" begin
+            # `makedocs` changes the current directory to the docs root while it runs.
+            caller = realpath(mktempdir())  # `pwd()` resolves symlinks (macOS /var)
+            buf = IOBuffer()
+            cd(caller) do
+                DevTools.track_documentation_build(; io=buf, tsv_path="times.tsv")
+            end
+            _build_site()
+            DocumenterProgress.reset_config!()
+            path = joinpath(caller, "times.tsv")
+            Test.@test isfile(path)
+            Test.@test length(readlines(path)) == 5
+            Test.@test occursin("page times written to $(path)", String(take!(buf)))
+        end
+
+        Test.@testset "Silent with `doctest = :only`" begin
+            buf = IOBuffer()
+            DevTools.track_documentation_build(; io=buf)
+            _build_site()
+            Test.@test DocumenterProgress.RUN[] isa DocumenterProgress._Run
+            take!(buf)
+            # No page is expanded: the previous run must not be reported again.
+            _build_site(; doctest=:only)
+            DocumenterProgress.reset_config!()
+            Test.@test DocumenterProgress.RUN[] === nothing
+            Test.@test isempty(String(take!(buf)))
+        end
+
         Test.@testset "Global draft mode is announced" begin
             buf = IOBuffer()
             DevTools.track_documentation_build(; io=buf)
@@ -128,6 +156,10 @@ function test_documenter_progress_stages()
             Test.@test DocumenterProgress._fmt_duration(0.04) == "0.0 s"
             Test.@test DocumenterProgress._fmt_duration(35.24) == "35.2 s"
             Test.@test DocumenterProgress._fmt_duration(145) == "2 min 25 s"
+            # Rounded before the comparison: never "60.0 s".
+            Test.@test DocumenterProgress._fmt_duration(59.94) == "59.9 s"
+            Test.@test DocumenterProgress._fmt_duration(59.97) == "1 min 0 s"
+            Test.@test DocumenterProgress._fmt_duration(60) == "1 min 0 s"
         end
     end
 

@@ -125,7 +125,7 @@ const _OPTIONS = (
         type=Real,
         default=2.0,
         description="Duration in seconds under which a page counts as light",
-        validator=x -> _require(x >= 0, :light_threshold, x, "a number >= 0"),
+        validator=x -> _require(isfinite(x) && x >= 0, :light_threshold, x, "a finite number >= 0"),
     ),
     show_compile=Options.OptionDefinition(;
         name=:show_compile,
@@ -143,7 +143,7 @@ const _OPTIONS = (
         name=:tsv_path,
         type=Union{Nothing,AbstractString},
         default=nothing,
-        description="Write one line per page (page, seconds, compile seconds, draft) to this file",
+        description="Write one line per page (page, seconds, compile seconds, draft) to this file; a relative path is taken from the current directory",
     ),
 )
 
@@ -163,7 +163,7 @@ Validated, normalised configuration of the progress report.
 - `light_threshold::Float64`: duration in seconds under which a page is light.
 - `show_compile::Bool`: report the compile share.
 - `show_sections::Bool`: report the time per section.
-- `tsv_path::Union{Nothing,String}`: TSV output file, or `nothing`.
+- `tsv_path::Union{Nothing,String}`: absolute path of the TSV output file, or `nothing`.
 """
 struct _Config
     enabled::Bool
@@ -234,6 +234,8 @@ function _build_config(kwargs::NamedTuple)
         Float64(v(:light_threshold)),
         v(:show_compile),
         v(:show_sections),
-        isnothing(tsv) ? nothing : String(tsv),
+        # Resolved now: `makedocs` changes the current directory to the docs root while it
+        # runs, so a relative path would otherwise land there, not where the user called us.
+        isnothing(tsv) ? nothing : abspath(String(tsv)),
     )
 end

@@ -94,7 +94,9 @@ Format a duration in seconds: `"35.2 s"` below one minute, `"2 min 25 s"` above.
 - `String`: the formatted duration.
 """
 function _fmt_duration(s::Real)
-    s < 60 && return string(round(s; digits=1), " s")
+    r = round(s; digits=1)
+    # Compare the rounded value, so that 59.97 s reads "1 min 0 s", not "60.0 s".
+    r < 60 && return string(r, " s")
     m, r = divrem(round(Int, s), 60)
     return string(m, " min ", r, " s")
 end
@@ -190,7 +192,8 @@ end
 $(TYPEDEF)
 
 Pipeline stage run just before `ExpandTemplates`: announces the build and starts the
-compile timing.
+compile timing. With `doctest = :only`, no page is expanded: it only clears the previous run,
+so that `ProgressEnd` stays silent.
 
 See also: [`CTBase.DevTools.track_documentation_build`](@extref)
 """
@@ -228,6 +231,10 @@ function Documenter.Selectors.disable(
 end
 
 function Documenter.Selectors.runner(::Type{ProgressStart}, doc::Documenter.Document)
+    if doc.user.doctest === :only
+        RUN[] = nothing
+        return nothing
+    end
     run = _Run(
         CONFIG[], length(doc.blueprint.pages), nothing, "", 0, 0.0, 0, time(), _PageRecord[]
     )

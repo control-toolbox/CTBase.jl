@@ -44,6 +44,7 @@ function test_documenter_progress_options()
             Test.@test c.light_threshold === 3.0
             Test.@test c.pareto_levels == [0.25, 1.0]
             Test.@test c.tsv_path isa String
+            Test.@test isabspath(c.tsv_path)
             Test.@test c.io isa IOBuffer
         end
 
@@ -53,6 +54,8 @@ function test_documenter_progress_options()
                 (critical_share=1.5,),
                 (flat_threshold=0,),
                 (light_threshold=-1,),
+                (light_threshold=Inf,),
+                (light_threshold=NaN,),
                 (max_critical=0,),
                 (max_critical="x",),
                 (enabled=1,),
@@ -67,6 +70,13 @@ function test_documenter_progress_options()
                     kw
                 )
             end
+        end
+
+        Test.@testset "Relative tsv_path is resolved against the current directory" begin
+            dir = realpath(mktempdir())  # `pwd()` resolves symlinks (macOS /var)
+            c = cd(() -> DocumenterProgress._build_config((tsv_path="sub/times.tsv",)), dir)
+            Test.@test c.tsv_path == joinpath(dir, "sub", "times.tsv")
+            Test.@test DocumenterProgress._build_config((tsv_path=nothing,)).tsv_path === nothing
         end
 
         Test.@testset "Unknown option" begin

@@ -64,7 +64,7 @@ The mean and the standard deviation are then misleading, so the report assumes n
 | `median`, `mean` | The time of a typical page, and of the average one. A mean at least twice the median is flagged `(skewed)`. |
 | `concentration` | How many pages are needed to reach each share of the total time. |
 | `critical` | The slowest pages that together reach `critical_share` of the time, with their compile share. If ten pages have similar times, they appear together. |
-| `distribution` | `flat, no dominant page` when the critical set holds more than `flat_threshold` of the pages, `concentrated in a few pages` otherwise. |
+| `distribution` | `flat, no dominant page` when the critical set holds at least two pages and more than `flat_threshold` of the pages, `concentrated in a few pages` otherwise. A single critical page is always a concentration, however few pages the site has. Not printed for a one-page site. |
 | `compile` | The share of the time spent compiling. |
 | `light` | The pages under `light_threshold`, and the share of the time they account for. |
 | `sections` | The time per section, if `show_sections=true`. |
@@ -92,10 +92,10 @@ All options are keyword arguments of [`CTBase.DevTools.track_documentation_build
 | `critical_share` | `0.5` | Share of the total time that the critical pages account for. |
 | `max_critical` | `12` | Number of critical pages listed before `… +n`. |
 | `flat_threshold` | `0.25` | Fraction of the pages above which the distribution is called flat. |
-| `light_threshold` | `2.0` | Duration in seconds under which a page is light. |
+| `light_threshold` | `2.0` | Duration in seconds under which a page is light; a finite number. |
 | `show_compile` | `true` | Report the compile share, per critical page and overall. |
 | `show_sections` | `false` | Report the time per section, the first directory of the page path. |
-| `tsv_path` | `nothing` | File receiving one line per page. |
+| `tsv_path` | `nothing` | File receiving one line per page. A relative path is resolved against the current directory when `track_documentation_build` is called, not against the docs root where `makedocs` runs. |
 
 For instance, to list more pages and keep a record of the times:
 
@@ -141,3 +141,5 @@ All three are disabled unless `track_documentation_build` was called.
 - A page without any content is not seen by the tracker.
 - If a build stops with an error before the end of the expansion, no report is printed. The `→` line of the last page tells where it stopped.
 - Errors and warnings are not attributed to pages: Documenter already reports them with the file and line.
+- With `doctest = :only`, no page is expanded and the tracker prints nothing.
+- The stages rely on Documenter internals (`Selectors`, the pipelines, `is_draft`, the blueprint of the document), as the API reference generator does. A Documenter release that changes them may require an update of the extension.

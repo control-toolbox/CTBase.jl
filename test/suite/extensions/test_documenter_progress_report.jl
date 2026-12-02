@@ -79,6 +79,25 @@ function test_documenter_progress_report()
             Test.@test !DP._summarize(recs, _cfg(flat_threshold=0.6), 100.0).flat
         end
 
+        Test.@testset "A single critical page is never flat, even on a small site" begin
+            # Before the fix, k / n > flat_threshold called these flat (1/2, 1/3 > 0.25).
+            for recs in (
+                [_rec("a.md", 99.0), _rec("b.md", 1.0)],
+                [_rec("a.md", 90.0), _rec("b.md", 5.0), _rec("c.md", 5.0)],
+                [_rec("a.md", 60.0), _rec("b.md", 20.0), _rec("c.md", 10.0), _rec("d.md", 10.0)],
+            )
+                s = DP._summarize(recs, _cfg(), 100.0)
+                Test.@test s.critical_count == 1
+                Test.@test !s.flat
+                _, lines = DP._render(s, _cfg())
+                Test.@test any(l -> occursin("distribution: concentrated", l), lines)
+            end
+            # Two equal pages: the critical set holds one of them, still not flat.
+            Test.@test !DP._summarize([_rec("a.md", 1.0), _rec("b.md", 1.0)], _cfg(), 2.0).flat
+            # Four equal pages: two are needed for half the time, 2/4 > 0.25 is flat.
+            Test.@test DP._summarize([_rec("p$(i).md", 1.0) for i in 1:4], _cfg(), 4.0).flat
+        end
+
         Test.@testset "Critical list is capped" begin
             recs = [_rec("p$(i).md", 10.0) for i in 1:10]
             s = DP._summarize(recs, _cfg(critical_share=0.9, max_critical=3), 100.0)
@@ -112,6 +131,8 @@ function test_documenter_progress_report()
             Test.@test isempty(lines)
             head, lines = _lines([_rec("only.md", 3.0, 9.0)])
             Test.@test any(l -> occursin("only.md 3.0 s (100% compile)", l), lines)
+            # No verdict on the distribution of a one-page site.
+            Test.@test !any(l -> startswith(l, "distribution:"), lines)
         end
 
         Test.@testset "TSV output" begin

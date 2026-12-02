@@ -12,10 +12,10 @@ Configure the documentation build progress report. Call it before `makedocs`.
 - `critical_share::Real`: share of the total time that the listed critical pages account for (default: `0.5`)
 - `max_critical::Int`: maximum number of critical pages listed before `+n` (default: `12`)
 - `flat_threshold::Real`: fraction of the pages above which the distribution is called flat (default: `0.25`)
-- `light_threshold::Real`: duration in seconds under which a page counts as light (default: `2.0`)
+- `light_threshold::Real`: finite duration in seconds under which a page counts as light (default: `2.0`)
 - `show_compile::Bool`: report the share of compilation (default: `true`)
 - `show_sections::Bool`: report the time per section (default: `false`)
-- `tsv_path`: file receiving one line per page, or `nothing` (default: `nothing`)
+- `tsv_path`: file receiving one line per page, or `nothing`; a relative path is resolved against the current directory when this function is called (default: `nothing`)
 
 # Throws
 

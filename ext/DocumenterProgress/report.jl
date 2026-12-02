@@ -18,7 +18,7 @@ Statistics of the page times of a build.
 - `levels::Vector{Tuple{Float64,Int}}`: for each level, the number of pages that reach that share of the time.
 - `critical::Vector{_PageRecord}`: the slowest pages reaching `critical_share`, capped at `max_critical`.
 - `critical_count::Int`: size of the whole critical set, before the cap.
-- `flat::Bool`: the critical set holds more than `flat_threshold` of the pages.
+- `flat::Bool`: the critical set holds at least two pages and more than `flat_threshold` of them.
 - `compile_share::Float64`: share of the time spent compiling.
 - `light_count::Int`: number of pages under `light_threshold`.
 - `light_share::Float64`: share of the time those pages account for.
@@ -139,7 +139,9 @@ function _summarize(records::Vector{_PageRecord}, cfg::_Config, elapsed::Real)
         levels,
         critical,
         k,
-        n > 0 && k / n > cfg.flat_threshold,
+        # A single critical page dominates, whatever the number of pages: with few pages,
+        # `k / n` alone would call 99 s + 1 s flat.
+        k >= 2 && k / n > cfg.flat_threshold,
         total > 0 ? compile / total : 0.0,
         length(light),
         total > 0 ? sum(r -> r.seconds, light; init=0.0) / total : 0.0,
@@ -225,7 +227,7 @@ function _render(s::_Summary, cfg::_Config)
             hidden > 0 ? string(" … +", hidden) : "",
         ),
     )
-    push!(
+    s.n >= 2 && push!(
         lines,
         s.flat ? "distribution: flat, no dominant page" : "distribution: concentrated in a few pages",
     )
