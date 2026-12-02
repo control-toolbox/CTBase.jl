@@ -1,3 +1,14 @@
+"""
+$(TYPEDEF)
+
+What the tracker measured for one page.
+
+# Fields
+- `name::String`: path of the page, relative to the source directory.
+- `seconds::Float64`: wall time of the page expansion.
+- `compile_seconds::Float64`: compilation time during the page, summed over threads.
+- `draft::Bool`: whether the page was built in draft mode.
+"""
 struct _PageRecord
     name::String
     seconds::Float64
@@ -5,6 +16,22 @@ struct _PageRecord
     draft::Bool
 end
 
+"""
+$(TYPEDEF)
+
+State of a build followed by the tracker.
+
+# Fields
+- `config::_Config`: configuration of the run.
+- `total::Int`: number of pages of the build.
+- `page::Union{Nothing,Documenter.Page}`: page being expanded.
+- `name::String`: name of that page.
+- `index::Int`: number of pages started so far.
+- `t_page::Float64`: start time of the current page.
+- `c_page::UInt64`: compile counter (ns) at the start of the current page.
+- `t_start::Float64`: start time of the expansion.
+- `records::Vector{_PageRecord}`: finished pages, in expansion order.
+"""
 mutable struct _Run
     config::_Config
     total::Int
@@ -17,21 +44,75 @@ mutable struct _Run
     records::Vector{_PageRecord}
 end
 
-# State of the build in progress, and of the last finished one (kept for inspection).
+"""
+State of the build in progress, and of the last finished one (kept for inspection).
+"""
 const RUN = Ref{Union{Nothing,_Run}}(nothing)
 
+"""
+$(TYPEDSIGNATURES)
+
+Tell whether the tracker is armed and enabled.
+
+# Returns
+- `Bool`: `true` if `track_documentation_build` was called with `enabled=true`.
+"""
 _active() = (c = CONFIG[]; c !== nothing && c.enabled)
 
+"""
+$(TYPEDSIGNATURES)
+
+Cumulative compilation time of the process, in nanoseconds.
+
+# Returns
+- `UInt64`: compilation time, recompilation included.
+"""
 _compile_ns() = first(Base.cumulative_compile_time_ns())
 
+"""
+$(TYPEDSIGNATURES)
+
+Output stream of a run: the configured one, or `stderr`.
+
+# Arguments
+- `run::_Run`: the run.
+
+# Returns
+- `IO`: the stream to print to.
+"""
 _io(run::_Run) = something(run.config.io, stderr)
 
+"""
+$(TYPEDSIGNATURES)
+
+Format a duration in seconds: `"35.2 s"` below one minute, `"2 min 25 s"` above.
+
+# Arguments
+- `s::Real`: the duration in seconds.
+
+# Returns
+- `String`: the formatted duration.
+"""
 function _fmt_duration(s::Real)
     s < 60 && return string(round(s; digits=1), " s")
     m, r = divrem(round(Int, s), 60)
     return string(m, " min ", r, " s")
 end
 
+"""
+$(TYPEDSIGNATURES)
+
+Print a line made of a coloured mark followed by plain text.
+
+# Arguments
+- `run::_Run`: the run, which gives the output stream.
+- `color::Symbol`: colour of the mark.
+- `mark::AbstractString`: the mark (`"→"`, `"✓"`, `"──"`).
+- `rest::AbstractString`: the text after the mark.
+
+# Returns
+- `Nothing`.
+"""
 function _say(run::_Run, color::Symbol, mark::AbstractString, rest::AbstractString)
     io = _io(run)
     printstyled(io, mark; color=color, bold=true)
@@ -39,8 +120,32 @@ function _say(run::_Run, color::Symbol, mark::AbstractString, rest::AbstractStri
     return nothing
 end
 
+"""
+$(TYPEDSIGNATURES)
+
+The `[k/N]` counter of the current page, padded to the width of `N`.
+
+# Arguments
+- `run::_Run`: the run.
+
+# Returns
+- `String`: for instance `"[ 7/58]"`.
+"""
 _counter(run::_Run) = string("[", lpad(run.index, ndigits(run.total)), "/", run.total, "]")
 
+"""
+$(TYPEDSIGNATURES)
+
+Start following `page`: record its start time and compile counter, and print its `→` line.
+
+# Arguments
+- `run::_Run`: the run, updated.
+- `doc::Documenter.Document`: the document being built, which gives the page name.
+- `page::Documenter.Page`: the page that starts.
+
+# Returns
+- `Nothing`.
+"""
 function _begin_page!(run::_Run, doc::Documenter.Document, page::Documenter.Page)
     run.index += 1
     run.page = page
@@ -51,6 +156,18 @@ function _begin_page!(run::_Run, doc::Documenter.Document, page::Documenter.Page
     return nothing
 end
 
+"""
+$(TYPEDSIGNATURES)
+
+Finish the current page, if any: store its record and print its `✓` line.
+
+# Arguments
+- `run::_Run`: the run, updated.
+- `doc::Documenter.Document`: the document being built, which gives the draft status.
+
+# Returns
+- `Nothing`.
+"""
 function _end_page!(run::_Run, doc::Documenter.Document)
     run.page === nothing && return nothing
     seconds = time() - run.t_page
@@ -65,8 +182,32 @@ function _end_page!(run::_Run, doc::Documenter.Document)
     return nothing
 end
 
+"""
+$(TYPEDEF)
+
+Pipeline stage run just before `ExpandTemplates`: announces the build and starts the
+compile timing.
+
+See also: [`CTBase.DevTools.track_documentation_build`](@extref)
+"""
 abstract type ProgressStart <: Documenter.Builder.DocumentPipeline end
+"""
+$(TYPEDEF)
+
+Expander that matches every node and, at the first node of a page, closes the previous
+page and opens the next one. It never stops the other expanders.
+
+See also: [`CTBase.DevTools.track_documentation_build`](@extref)
+"""
 abstract type PageTracker <: Documenter.Expanders.ExpanderPipeline end
+"""
+$(TYPEDEF)
+
+Pipeline stage run just after `ExpandTemplates`: closes the last page, stops the compile
+timing, prints the report and writes the TSV file.
+
+See also: [`CTBase.DevTools.track_documentation_build`](@extref)
+"""
 abstract type ProgressEnd <: Documenter.Builder.DocumentPipeline end
 
 # Run just before / after `ExpandTemplates` (order 2.0); the tracker runs before every

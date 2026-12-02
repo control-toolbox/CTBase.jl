@@ -1,5 +1,25 @@
+"""
+Name of the public function, used as the `context` of the exceptions raised on a bad option.
+"""
 const _CALLER = "track_documentation_build"
 
+"""
+$(TYPEDSIGNATURES)
+
+Return `true` if `cond` holds, otherwise throw an `IncorrectArgument` about the option `name`.
+
+# Arguments
+- `cond::Bool`: the condition to check.
+- `name::Symbol`: the option being validated.
+- `got`: the offending value, shown in the message.
+- `expected::AbstractString`: description of the accepted values.
+
+# Returns
+- `Bool`: `true`.
+
+# Throws
+- `CTBase.Exceptions.IncorrectArgument`: if `cond` is `false`.
+"""
 function _require(cond::Bool, name::Symbol, got, expected::AbstractString)
     cond || throw(
         Exceptions.IncorrectArgument(
@@ -12,8 +32,33 @@ function _require(cond::Bool, name::Symbol, got, expected::AbstractString)
     return true
 end
 
+"""
+$(TYPEDSIGNATURES)
+
+Tell whether `x` is a real number in ]0, 1], the range of a share of the total time.
+
+# Arguments
+- `x`: the value to test.
+
+# Returns
+- `Bool`: `true` if `x` is a `Real` with `0 < x <= 1`.
+"""
 _is_share(x) = x isa Real && 0 < x <= 1
 
+"""
+$(TYPEDSIGNATURES)
+
+Validator of `pareto_levels`: a non-empty list of shares in ]0, 1], strictly increasing.
+
+# Arguments
+- `x`: the candidate list (tuple or vector).
+
+# Returns
+- `Bool`: `true` if valid.
+
+# Throws
+- `CTBase.Exceptions.IncorrectArgument`: if the list is empty, out of range or not increasing.
+"""
 function _check_levels(x)
     ok =
         !isempty(x) &&
@@ -24,6 +69,10 @@ end
 
 # `io` defaults to `nothing` and is resolved to `stderr` when printing: a `stderr` stored
 # here would be the stream of the precompilation process, not of the build.
+"""
+Definitions of the options of `track_documentation_build`: name, type, default, description
+and validator of each, as `CTBase.Options.OptionDefinition`s.
+"""
 const _OPTIONS = (
     enabled=Options.OptionDefinition(;
         name=:enabled,
@@ -98,6 +147,24 @@ const _OPTIONS = (
     ),
 )
 
+"""
+$(TYPEDEF)
+
+Validated, normalised configuration of the progress report.
+
+# Fields
+- `enabled::Bool`: global switch.
+- `io::Union{Nothing,IO}`: output stream, `nothing` for `stderr`.
+- `show_page_lines::Bool`: print a line when a page starts and when it ends.
+- `pareto_levels::Vector{Float64}`: shares of the total time for which the number of pages is reported.
+- `critical_share::Float64`: share of the total time that the listed critical pages account for.
+- `max_critical::Int`: maximum number of critical pages listed.
+- `flat_threshold::Float64`: fraction of the pages above which the distribution is flat.
+- `light_threshold::Float64`: duration in seconds under which a page is light.
+- `show_compile::Bool`: report the compile share.
+- `show_sections::Bool`: report the time per section.
+- `tsv_path::Union{Nothing,String}`: TSV output file, or `nothing`.
+"""
 struct _Config
     enabled::Bool
     io::Union{Nothing,IO}
@@ -112,13 +179,38 @@ struct _Config
     tsv_path::Union{Nothing,String}
 end
 
+"""
+Configuration set by `track_documentation_build`; `nothing` while the tracker is not armed.
+"""
 const CONFIG = Ref{Union{Nothing,_Config}}(nothing)
 
+"""
+$(TYPEDSIGNATURES)
+
+Disarm the tracker: the next build is left untouched.
+
+# Returns
+- `Nothing`.
+"""
 function reset_config!()
     CONFIG[] = nothing
     return nothing
 end
 
+"""
+$(TYPEDSIGNATURES)
+
+Validate the keyword arguments of `track_documentation_build` and build the configuration.
+
+# Arguments
+- `kwargs::NamedTuple`: the options given by the user; missing ones take their default.
+
+# Returns
+- `_Config`: the validated configuration.
+
+# Throws
+- `CTBase.Exceptions.IncorrectArgument`: if an option is unknown, has the wrong type or an invalid value.
+"""
 function _build_config(kwargs::NamedTuple)
     opts, rest = Options.extract_options(kwargs, _OPTIONS)
     isempty(rest) || throw(

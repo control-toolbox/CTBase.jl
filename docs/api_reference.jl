@@ -111,6 +111,7 @@ function generate_api_reference(src_dir::String)
                 joinpath("DevTools", "coverage_postprocessing.jl"),
                 joinpath("DevTools", "documenter_reference.jl"),
                 joinpath("DevTools", "documentation_helpers.jl"),
+                joinpath("DevTools", "documentation_progress.jl"),
                 joinpath("DevTools", "test_runner.jl"),
             ),
         ),
@@ -263,6 +264,16 @@ function generate_api_reference(src_dir::String)
                 joinpath("DocumenterReference", "symbol_iteration.jl"),
                 joinpath("DocumenterReference", "type_formatting.jl"),
                 joinpath("DocumenterReference", "types.jl"),
+            ),
+        ),
+        (
+            :DocumenterProgress,
+            ext(
+                joinpath("DocumenterProgress", "DocumenterProgress.jl"),
+                joinpath("DocumenterProgress", "entry_point.jl"),
+                joinpath("DocumenterProgress", "options.jl"),
+                joinpath("DocumenterProgress", "report.jl"),
+                joinpath("DocumenterProgress", "stages.jl"),
             ),
         ),
         (

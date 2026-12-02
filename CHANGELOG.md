@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### ✨ New Features
+
+- **`DevTools.track_documentation_build`** ([#681](https://github.com/control-toolbox/CTBase.jl/issues/681), [#682](https://github.com/control-toolbox/CTBase.jl/pull/682)): follows a documentation build page by page, through the new `DocumenterProgress` extension (trigger: `Documenter`). It prints which page is being expanded with a `k/N` counter and the time of each page, tagging the pages built in draft mode and announcing the global draft mode; at the end it reports where the time went, with no assumption on the distribution of the times: how many pages make 50, 80 and 90% of the time, the critical pages with their compile share, the light pages, an optional breakdown per section, and an optional TSV file. No Documenter method is redefined: the extension adds its own stages to the Documenter pipeline. The options are `Options.OptionDefinition`s, validated when the function is called.
+
+### 🧪 Testing
+
+- `test_documenter_progress_options.jl`, `test_documenter_progress_report.jl` and `test_documenter_progress_stages.jl`: validation of the options, statistics and report on synthetic data (ten similar pages, one dominant page, a flat distribution, degenerate inputs), and a real four-page Documenter build; a stub case in `test_extension_stubs.jl`.
+
+### 📚 Documentation
+
+- New guide page, *Documentation Progress*, and the API reference of the extension.
+
+### ✅ Compatibility
+
+- **No breaking change**: a new exported function of `DevTools`, and a new weak-dependency extension.
+
 ## [0.30.17] - 2026-12-01
 
 ### ✨ New Features

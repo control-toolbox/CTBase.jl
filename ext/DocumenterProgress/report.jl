@@ -1,6 +1,29 @@
-# The mean is called "skewed" when it is at least this many times the median.
+"""
+The mean is called "skewed" when it is at least this many times the median.
+"""
 const _SKEW_RATIO = 2.0
 
+"""
+$(TYPEDEF)
+
+Statistics of the page times of a build.
+
+# Fields
+- `n::Int`: number of pages.
+- `elapsed::Float64`: wall time of the expansion.
+- `total::Float64`: sum of the page times.
+- `median::Float64`: median page time.
+- `mean::Float64`: mean page time.
+- `skewed::Bool`: the mean is at least `_SKEW_RATIO` times the median.
+- `levels::Vector{Tuple{Float64,Int}}`: for each level, the number of pages that reach that share of the time.
+- `critical::Vector{_PageRecord}`: the slowest pages reaching `critical_share`, capped at `max_critical`.
+- `critical_count::Int`: size of the whole critical set, before the cap.
+- `flat::Bool`: the critical set holds more than `flat_threshold` of the pages.
+- `compile_share::Float64`: share of the time spent compiling.
+- `light_count::Int`: number of pages under `light_threshold`.
+- `light_share::Float64`: share of the time those pages account for.
+- `sections::Vector{Pair{String,Float64}}`: time per section, slowest first.
+"""
 struct _Summary
     n::Int
     elapsed::Float64
@@ -18,6 +41,17 @@ struct _Summary
     sections::Vector{Pair{String,Float64}}
 end
 
+"""
+$(TYPEDSIGNATURES)
+
+Median of a list of numbers, `0.0` for an empty list.
+
+# Arguments
+- `v::AbstractVector{<:Real}`: the values.
+
+# Returns
+- `Float64`: the median.
+"""
 function _median(v::AbstractVector{<:Real})
     isempty(v) && return 0.0
     s = sort(v)
@@ -25,7 +59,18 @@ function _median(v::AbstractVector{<:Real})
     return isodd(n) ? float(s[(n + 1) ÷ 2]) : (s[n ÷ 2] + s[n ÷ 2 + 1]) / 2
 end
 
-# Smallest number of pages, taken from the slowest, whose time reaches `share` of the total.
+"""
+$(TYPEDSIGNATURES)
+
+Smallest number of pages, taken from the slowest, whose time reaches `share` of the total.
+
+# Arguments
+- `sorted_seconds::AbstractVector{<:Real}`: page times, slowest first.
+- `share::Real`: the share of the total time, in ]0, 1].
+
+# Returns
+- `Int`: the number of pages, `0` if the total time is zero.
+"""
 function _pages_for_share(sorted_seconds::AbstractVector{<:Real}, share::Real)
     total = sum(sorted_seconds)
     total <= 0 && return 0
@@ -38,11 +83,35 @@ function _pages_for_share(sorted_seconds::AbstractVector{<:Real}, share::Real)
     return length(sorted_seconds)
 end
 
+"""
+$(TYPEDSIGNATURES)
+
+Section of a page: its first path component, or `"(root)"` for a page at the root.
+
+# Arguments
+- `name::AbstractString`: path of the page, relative to the source directory.
+
+# Returns
+- `String`: the section.
+"""
 function _section(name::AbstractString)
     i = findfirst(c -> c == '/' || c == '\\', name)
     return i === nothing ? "(root)" : String(name[1:(i - 1)])
 end
 
+"""
+$(TYPEDSIGNATURES)
+
+Compute the statistics of the page times. No assumption is made on their distribution.
+
+# Arguments
+- `records::Vector{_PageRecord}`: the finished pages.
+- `cfg::_Config`: thresholds of the report.
+- `elapsed::Real`: wall time of the expansion.
+
+# Returns
+- `_Summary`: the statistics.
+"""
 function _summarize(records::Vector{_PageRecord}, cfg::_Config, elapsed::Real)
     n = length(records)
     ordered = sort(records; by=r -> (-r.seconds, r.name))
@@ -78,13 +147,48 @@ function _summarize(records::Vector{_PageRecord}, cfg::_Config, elapsed::Real)
     )
 end
 
+"""
+$(TYPEDSIGNATURES)
+
+Format a fraction as a percentage.
+
+# Arguments
+- `x::Real`: the fraction.
+- `digits::Int`: number of decimals (default: `0`).
+
+# Returns
+- `String`: for instance `"62%"` or `"4.6%"`.
+"""
 function _pct(x::Real; digits::Int=0)
     v = round(100 * x; digits=digits)
     return string(digits == 0 ? Int(v) : v, "%")
 end
 
+"""
+$(TYPEDSIGNATURES)
+
+Count of pages with the right plural.
+
+# Arguments
+- `n::Integer`: the count.
+
+# Returns
+- `String`: `"1 page"` or `"n pages"`.
+"""
 _pages(n::Integer) = n == 1 ? "1 page" : string(n, " pages")
 
+"""
+$(TYPEDSIGNATURES)
+
+Turn the statistics into the lines of the final report.
+
+# Arguments
+- `s::_Summary`: the statistics.
+- `cfg::_Config`: which parts to show.
+
+# Returns
+- `Tuple{String,Vector{String}}`: the headline, and the detail lines (empty when there is nothing to analyse).
+"""
 function _render(s::_Summary, cfg::_Config)
     head = string(
         _pages(s.n),
@@ -140,6 +244,18 @@ function _render(s::_Summary, cfg::_Config)
     return head, lines
 end
 
+"""
+$(TYPEDSIGNATURES)
+
+Write one line per page, in expansion order, to a tab-separated file.
+
+# Arguments
+- `path::AbstractString`: the file; its directory is created if needed.
+- `records::Vector{_PageRecord}`: the finished pages.
+
+# Returns
+- `AbstractString`: `path`.
+"""
 function _write_tsv(path::AbstractString, records::Vector{_PageRecord})
     mkpath(dirname(abspath(path)))
     open(path, "w") do io
