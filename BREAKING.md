@@ -2,6 +2,11 @@
 
 This document outlines all breaking changes introduced in CTBase v0.18.0-beta compared to v0.17.4. Use this guide to migrate your code and understand the impact of these changes.
 
+## Non-breaking note (Unreleased)
+
+- **ForwardDiff tags** ([#680](https://github.com/control-toolbox/CTBase.jl/issues/680)): the functions that `Differentiation` gives to an AD backend are wrapped in a new type, `Differentiation.ADFunction` (not exported), and a new extension `CTBaseForwardDiff` (weak dependency ForwardDiff) orders their tags. **No breaking change**: no public signature, type or name changed; the gradients and derivatives are the same, and a shooting through a flow with ForwardDiff no longer fails on the first call of a session. No migration required.
+- **`DevTools.track_documentation_build`** ([#681](https://github.com/control-toolbox/CTBase.jl/issues/681)): a new exported function of `DevTools`, with the extension `DocumenterProgress` (trigger: `Documenter`). **No breaking change**: an addition; no migration required.
+
 ## Non-breaking note (0.30.17)
 
 - **`Differentiation.as_ad_backend`** ([#676](https://github.com/control-toolbox/CTBase.jl/issues/676)): a new exported function of `Differentiation`, which turns an ADTypes backend into a `DifferentiationInterface{CPU}` and returns a strategy as it is. **No breaking change**: an addition; no migration required.

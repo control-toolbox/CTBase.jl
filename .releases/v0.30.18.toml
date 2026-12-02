@@ -1,0 +1,38 @@
+# The request of the release of CTBase v0.30.18, for the release workflow of CTActions.
+# Written by `release.jl facts`, completed by the agent after the human's validation, checked
+# by `release.jl request` and again by the workflow. The proposal is in .releases/v0.30.18.md.
+
+[release]
+package = "CTBase"
+version = "0.30.18"
+kind = "stable"
+mode = "autonomous"            # supervised or autonomous: the human's choice
+requested_by = "ocots"    # the GitHub login of the person who validated the proposal
+reference = "0.30.17"
+base = "96236304aab02eef3a91b69db33cad860be388d4"
+
+[versions]
+ct_agents = "v0.5.0"
+ct_conventions = "v0.15.0"
+ctactions = "b8ce7cf"
+
+[facts]
+expected_version = "0.30.18"
+breaking = false
+feature = true
+rel4 = true
+rel7 = 15
+jump = "none"
+labels = ["run breakage", "run ci github-runner", "run documentation", "documentation push preview"]
+
+[[review]]
+id = "dep-ForwardDiff"
+what = "`ForwardDiff`: absent → weakdeps"
+verdict = "added"   # covered, added, not-user-facing
+note = "ForwardDiff is the trigger of the new extension CTBaseForwardDiff (#680, #683). Added a `### 📦 Dependencies` entry to [Unreleased] and a Non-breaking note to BREAKING.md."
+
+[[review]]
+id = "compat-ForwardDiff"
+what = "`[compat]` of `ForwardDiff`: `none` → `1`"
+verdict = "covered"   # covered, added, not-user-facing
+note = "The bound `ForwardDiff = \"1\"` is the one of the test target, now also the compat of the weak dependency; stated in the new Dependencies entry."
