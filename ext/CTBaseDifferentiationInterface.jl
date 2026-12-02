@@ -135,6 +135,9 @@ Compute Hamiltonian gradients (∂H/∂x, ∂H/∂p) via DifferentiationInterfac
 Anonymous closures are used deliberately so that ForwardDiff `tagcount` values
 are assigned at runtime in the correct left-to-right order inside `ForwardDiff.≺`,
 avoiding silent zero-gradient bugs in nested-AD contexts (e.g. inside NonlinearSolve).
+Each closure is wrapped in [`CTBase.Differentiation.ADFunction`](@extref), whose ForwardDiff
+tags the extension `CTBaseForwardDiff` orders by nesting: the counter alone is wrong when the
+outer tag was counted while another package was precompiling (CTBase.jl#680).
 
 # Returns
 - Tuple `(grad_x, grad_p)` where `grad_x` = ∂H/∂x, `grad_p` = ∂H/∂p.
@@ -151,8 +154,8 @@ function Differentiation.hamiltonian_gradient(
     xm, pm, vm = _ad_inputs(di_backend, x, p, v)
     h_x(x_) = h(t, x_, pm, vm)
     h_p(p_) = h(t, xm, p_, vm)
-    grad_x = _derivator(typeof(xm))(h_x, di_backend, xm)
-    grad_p = _derivator(typeof(pm))(h_p, di_backend, pm)
+    grad_x = _derivator(typeof(xm))(Differentiation.ADFunction(h_x), di_backend, xm)
+    grad_p = _derivator(typeof(pm))(Differentiation.ADFunction(h_p), di_backend, pm)
     return (grad_x, grad_p)
 end
 
@@ -177,7 +180,7 @@ function Differentiation.variable_gradient(
     di_backend = _checked_backend(backend)
     xm, pm, vm = _ad_inputs(di_backend, x, p, v)
     h_v(v_) = h(t, xm, pm, v_)
-    return _derivator(typeof(vm))(h_v, di_backend, vm)
+    return _derivator(typeof(vm))(Differentiation.ADFunction(h_v), di_backend, vm)
 end
 
 """
@@ -192,6 +195,9 @@ Hamiltonian flow only requires ∂H̃/∂x and ∂H̃/∂p. Use
 Anonymous closures are used deliberately so that ForwardDiff `tagcount` values
 are assigned at runtime in the correct left-to-right order inside `ForwardDiff.≺`,
 avoiding silent zero-gradient bugs in nested-AD contexts (e.g. inside NonlinearSolve).
+Each closure is wrapped in [`CTBase.Differentiation.ADFunction`](@extref), whose ForwardDiff
+tags the extension `CTBaseForwardDiff` orders by nesting: the counter alone is wrong when the
+outer tag was counted while another package was precompiling (CTBase.jl#680).
 
 # Arguments
 - `backend::Differentiation.DifferentiationInterface`: The DI backend strategy.
@@ -221,8 +227,8 @@ function Differentiation.pseudo_hamiltonian_gradient(
     xm, pm, um, vm = _ad_inputs(di_backend, x, p, u, v)
     h̃_x(x_) = h̃(t, x_, pm, um, vm)
     h̃_p(p_) = h̃(t, xm, p_, um, vm)
-    grad_x = _derivator(typeof(xm))(h̃_x, di_backend, xm)
-    grad_p = _derivator(typeof(pm))(h̃_p, di_backend, pm)
+    grad_x = _derivator(typeof(xm))(Differentiation.ADFunction(h̃_x), di_backend, xm)
+    grad_p = _derivator(typeof(pm))(Differentiation.ADFunction(h̃_p), di_backend, pm)
     return (grad_x, grad_p)
 end
 
@@ -260,7 +266,7 @@ function Differentiation.pseudo_hamiltonian_control_gradient(
     di_backend = _checked_backend(backend)
     xm, pm, um, vm = _ad_inputs(di_backend, x, p, u, v)
     h̃_u(u_) = h̃(t, xm, pm, u_, vm)
-    grad_u = _derivator(typeof(um))(h̃_u, di_backend, um)
+    grad_u = _derivator(typeof(um))(Differentiation.ADFunction(h̃_u), di_backend, um)
     return grad_u
 end
 
@@ -289,7 +295,7 @@ function Differentiation.pseudo_variable_gradient(
     di_backend = _checked_backend(backend)
     xm, pm, um, vm = _ad_inputs(di_backend, x, p, u, v)
     h̃_v(v_) = h̃(t, xm, pm, um, v_)
-    return _derivator(typeof(vm))(h̃_v, di_backend, vm)
+    return _derivator(typeof(vm))(Differentiation.ADFunction(h̃_v), di_backend, vm)
 end
 
 # =============================================================================
@@ -317,7 +323,7 @@ function Differentiation.gradient(
 )
     ad = _checked_backend(backend)
     (xm,) = _ad_inputs(ad, x)
-    return DI.gradient(f, ad, xm)
+    return DI.gradient(Differentiation.ADFunction(f), ad, xm)
 end
 
 """
@@ -340,7 +346,7 @@ function Differentiation.gradient(
     backend::Differentiation.DifferentiationInterface, f::Function, x::Real
 )
     ad = _checked_backend(backend)
-    return DI.derivative(f, ad, x)
+    return DI.derivative(Differentiation.ADFunction(f), ad, x)
 end
 
 """
@@ -363,7 +369,7 @@ function Differentiation.derivative(
     backend::Differentiation.DifferentiationInterface, g::Function, t::Real
 )
     ad = _checked_backend(backend)
-    return DI.derivative(g, ad, t)
+    return DI.derivative(Differentiation.ADFunction(g), ad, t)
 end
 
 # =============================================================================
@@ -394,7 +400,7 @@ function Differentiation.differentiate(
     am, cm = first(inputs), Base.tail(inputs)
     f_active(active_) =
         f(ntuple(i -> i == Slot ? active_ : cm[i < Slot ? i : i - 1], Val(N + 1))...)
-    return _derivator(typeof(am))(f_active, di, am)
+    return _derivator(typeof(am))(Differentiation.ADFunction(f_active), di, am)
 end
 
 """
@@ -420,7 +426,7 @@ function Differentiation.pushforward(
     inputs = _ad_inputs(di, x, dx, consts...)
     xm, dxm, cm = inputs[1], inputs[2], Base.tail(Base.tail(inputs))
     f_slot(x_) = f(ntuple(i -> i == Slot ? x_ : cm[i < Slot ? i : i - 1], Val(N + 1))...)
-    return only(DI.pushforward(f_slot, di, xm, (dxm,)))
+    return only(DI.pushforward(Differentiation.ADFunction(f_slot), di, xm, (dxm,)))
 end
 
 end # module

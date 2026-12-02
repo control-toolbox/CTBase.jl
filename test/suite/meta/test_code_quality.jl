@@ -14,6 +14,7 @@ const EXTENSION_TRIGGERS = [
     :DifferentiationInterface,
     :Documenter,
     :CairoMakie,
+    :ForwardDiff,
     :Markdown,
     :MarkdownAST,
     :Mooncake,
