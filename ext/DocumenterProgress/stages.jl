@@ -102,7 +102,10 @@ end
 """
 $(TYPEDSIGNATURES)
 
-Print a line made of a coloured mark followed by plain text.
+Print a line made of a coloured mark followed by plain text, and flush the stream.
+
+The flush matters: Julia buffers `stderr` when it is redirected to a file or a pipe, as on a
+CI runner, and an unflushed line would only appear when the buffer fills or the build ends.
 
 # Arguments
 - `run::_Run`: the run, which gives the output stream.
@@ -117,6 +120,7 @@ function _say(run::_Run, color::Symbol, mark::AbstractString, rest::AbstractStri
     io = _io(run)
     printstyled(io, mark; color=color, bold=true)
     println(io, rest)
+    flush(io)
     return nothing
 end
 
@@ -258,5 +262,6 @@ function Documenter.Selectors.runner(::Type{ProgressEnd}, doc::Documenter.Docume
         _write_tsv(path, run.records)
         println(_io(run), "   page times written to ", path)
     end
+    flush(_io(run))
     return nothing
 end

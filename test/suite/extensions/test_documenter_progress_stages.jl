@@ -11,6 +11,16 @@ const SHOWTIMING = isdefined(Main, :TestData) ? Main.TestData.SHOWTIMING : true
 
 const DocumenterProgress = Base.get_extension(CTBase, :DocumenterProgress)
 
+# An output stream that counts its flushes, to check that progress lines are not left
+# in a buffer (Julia buffers `stderr` when redirected, as on a CI runner).
+mutable struct FlushCounter <: IO
+    buf::IOBuffer
+    flushes::Int
+end
+FlushCounter() = FlushCounter(IOBuffer(), 0)
+Base.unsafe_write(f::FlushCounter, p::Ptr{UInt8}, n::UInt) = unsafe_write(f.buf, p, n)
+Base.flush(f::FlushCounter) = (f.flushes += 1; nothing)
+
 # A small real site: two executed pages, one page forced to draft, and the index.
 function _build_site(; kwargs...)
     root = mktempdir()
@@ -81,6 +91,18 @@ function test_documenter_progress_stages()
             Test.@test occursin("[draft]", out)
             Test.@test occursin("global draft mode: off", out)
             Test.@test occursin("4 pages in", out)
+        end
+
+        Test.@testset "Every line is flushed as soon as it is printed" begin
+            fc = FlushCounter()
+            DevTools.track_documentation_build(; io=fc)
+            _build_site()
+            DocumenterProgress.reset_config!()
+            out = String(take!(fc.buf))
+            # header + 2 lines for each of the 4 pages, then the footer lines
+            n_lines = count('\n', out)
+            Test.@test n_lines >= 10
+            Test.@test fc.flushes >= 10
         end
 
         Test.@testset "show_page_lines=false keeps only the header and the footer" begin
