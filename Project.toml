@@ -26,6 +26,7 @@ CTBaseMakie = ["Makie"]
 CTBaseMooncake = ["Mooncake"]
 CTBasePlots = ["Plots"]
 CoveragePostprocessing = ["Coverage"]
+DocumenterProgress = ["Documenter"]
 DocumenterReference = ["Documenter", "Markdown", "MarkdownAST"]
 TestRunner = ["Test"]
 

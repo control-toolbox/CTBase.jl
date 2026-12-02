@@ -11,6 +11,7 @@ const SHOWTIMING = isdefined(Main, :TestData) ? Main.TestData.SHOWTIMING : true
 # These subtype the abstract tags but are unknown to any extension,
 # so the stubs always throw ExtensionError regardless of which extensions are loaded.
 struct FakeDocumenterReferenceTag <: DevTools.AbstractDocumenterReferenceTag end
+struct FakeDocumenterProgressTag <: DevTools.AbstractDocumenterProgressTag end
 struct FakeCoveragePostprocessingTag <: DevTools.AbstractCoveragePostprocessingTag end
 struct FakeTestRunnerTag <: DevTools.AbstractTestRunnerTag end
 struct FakeExtensionsQualityTag <: DevTools.AbstractExtensionsQualityTag end
@@ -21,6 +22,13 @@ function test_extension_stubs()
         Test.@testset "automatic_reference_documentation" begin
             Test.@test_throws Exceptions.ExtensionError DevTools.automatic_reference_documentation(
                 FakeDocumenterReferenceTag()
+            )
+        end
+
+        # Test track_documentation_build error
+        Test.@testset "track_documentation_build" begin
+            Test.@test_throws Exceptions.ExtensionError DevTools.track_documentation_build(
+                FakeDocumenterProgressTag()
             )
         end
 
