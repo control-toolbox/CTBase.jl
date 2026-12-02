@@ -1,0 +1,118 @@
+module TestDocumenterProgressStages
+
+using Test: Test
+using CTBase: CTBase
+using CTBase: DevTools
+using Documenter: Documenter
+using Logging: Logging
+
+const VERBOSE = isdefined(Main, :TestData) ? Main.TestData.VERBOSE : true
+const SHOWTIMING = isdefined(Main, :TestData) ? Main.TestData.SHOWTIMING : true
+
+const DocumenterProgress = Base.get_extension(CTBase, :DocumenterProgress)
+
+# A small real site: two executed pages, one page forced to draft, and the index.
+function _build_site(; kwargs...)
+    root = mktempdir()
+    src = mkpath(joinpath(root, "src"))
+    write(joinpath(src, "index.md"), "# Index\n")
+    write(joinpath(src, "a.md"), "# A\n```@example\nsleep(0.05)\n```\n")
+    write(joinpath(src, "b.md"), "# B\n```@example\nx = 1 + 1\n```\n")
+    write(
+        joinpath(src, "c.md"), "```@meta\nDraft = true\n```\n# C\n```@example\nsleep(5)\n```\n"
+    )
+    Logging.with_logger(Logging.NullLogger()) do
+        Documenter.makedocs(;
+            root=root,
+            sitename="progress-test",
+            remotes=nothing,
+            doctest=false,
+            format=Documenter.HTML(; edit_link=nothing, repolink="https://example.org"),
+            pages=["index.md", "a.md", "b.md", "c.md"],
+            kwargs...,
+        )
+    end
+    return nothing
+end
+
+function test_documenter_progress_stages()
+    Test.@testset verbose = VERBOSE showtiming = SHOWTIMING "DocumenterProgress stages" begin
+        Test.@testset "Coexists with DocumenterReference" begin
+            Test.@test Base.get_extension(CTBase, :DocumenterReference) isa Module
+            Test.@test DocumenterProgress isa Module
+        end
+
+        Test.@testset "Inert unless configured" begin
+            DocumenterProgress.reset_config!()
+            DocumenterProgress.RUN[] = nothing
+            _build_site()
+            Test.@test DocumenterProgress.RUN[] === nothing
+        end
+
+        Test.@testset "Disabled by `enabled=false`" begin
+            DevTools.track_documentation_build(; enabled=false, io=IOBuffer())
+            DocumenterProgress.RUN[] = nothing
+            _build_site()
+            Test.@test DocumenterProgress.RUN[] === nothing
+            DocumenterProgress.reset_config!()
+        end
+
+        Test.@testset "One record and two lines per page" begin
+            buf = IOBuffer()
+            DevTools.track_documentation_build(; io=buf)
+            _build_site()
+            DocumenterProgress.reset_config!()
+            run = DocumenterProgress.RUN[]
+            Test.@test run isa DocumenterProgress._Run
+            names = [r.name for r in run.records]
+            Test.@test sort(names) == ["a.md", "b.md", "c.md", "index.md"]
+            Test.@test run.total == 4
+            Test.@test run.index == 4
+            by = Dict(r.name => r for r in run.records)
+            Test.@test by["a.md"].seconds >= 0.05
+            Test.@test by["c.md"].draft
+            Test.@test by["c.md"].seconds < 5
+            Test.@test !by["a.md"].draft
+            Test.@test all(r -> 0 <= r.compile_seconds, run.records)
+            out = String(take!(buf))
+            Test.@test count("→", out) == 4
+            Test.@test count("✓", out) == 4
+            Test.@test occursin("[1/4]", out) && occursin("[4/4]", out)
+            Test.@test occursin("[draft]", out)
+            Test.@test occursin("global draft mode: off", out)
+            Test.@test occursin("4 pages in", out)
+        end
+
+        Test.@testset "show_page_lines=false keeps only the header and the footer" begin
+            buf = IOBuffer()
+            DevTools.track_documentation_build(; io=buf, show_page_lines=false)
+            _build_site()
+            DocumenterProgress.reset_config!()
+            out = String(take!(buf))
+            Test.@test !occursin("→", out)
+            Test.@test !occursin("✓", out)
+            Test.@test occursin("4 pages in", out)
+        end
+
+        Test.@testset "Global draft mode is announced" begin
+            buf = IOBuffer()
+            DevTools.track_documentation_build(; io=buf)
+            _build_site(; draft=true)
+            DocumenterProgress.reset_config!()
+            Test.@test occursin("global draft mode: on", String(take!(buf)))
+        end
+
+        Test.@testset "Duration formatting" begin
+            Test.@test DocumenterProgress._fmt_duration(0.04) == "0.0 s"
+            Test.@test DocumenterProgress._fmt_duration(35.24) == "35.2 s"
+            Test.@test DocumenterProgress._fmt_duration(145) == "2 min 25 s"
+        end
+    end
+
+    return nothing
+end
+
+end # module
+
+# Export to outer scope for TestRunner
+test_documenter_progress_stages() = TestDocumenterProgressStages.test_documenter_progress_stages()

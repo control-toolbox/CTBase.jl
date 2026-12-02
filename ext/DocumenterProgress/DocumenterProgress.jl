@@ -19,6 +19,7 @@ using DocStringExtensions: TYPEDEF, TYPEDSIGNATURES
 using Documenter: Documenter
 
 include("options.jl")
+include("stages.jl")
 include("entry_point.jl")
 
 end
