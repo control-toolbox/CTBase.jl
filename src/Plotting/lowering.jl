@@ -5,7 +5,7 @@
 #   - :split -> one cell per component (ylabel = component name, xlabel on the
 #     bottom cell only, title on the top cell only, no legend);
 #   - :group -> one cell, components overlaid, a legend to tell them apart.
-# Applies the time transform, the ylims guard, per-component style, and attaches
+# Applies the time transform, per-component style, and attaches
 # decorations (shared vertical lines to every cell; per-component horizontal
 # lines to their cell in :split, all merged into the single cell in :group).
 # =============================================================================
@@ -41,22 +41,6 @@ function _time_axis(times, time::Symbol)
             ),
         )
     end
-end
-
-"""
-$(TYPEDSIGNATURES)
-
-Y-range guard for a (near-)constant series: widen the limits so the axis does not
-collapse to a line.
-
-# Returns
-- `(lo, hi)::Tuple{Float64,Float64}` when the series is (near-)constant, `:auto` otherwise.
-"""
-function _ylims_guard(y::AbstractArray)
-    finite = filter(isfinite, y)   # a NaN row breaks a curve (see `splice_jumps`)
-    isempty(finite) && return :auto
-    lo, hi = extrema(finite)
-    return (hi - lo) ≤ 1e-8 ? (lo - 1.0, hi + 1.0) : :auto
 end
 
 """
@@ -140,7 +124,6 @@ function _lower_split(p::Panel, x, time_name, vlines, hlines, annotations=Annota
             xlabel=(i == k ? time_name : ""),
             decorations=_cell_decorations(hlines, vlines, i, annotations),
             legend=false,
-            ylims=_ylims_guard(y),
         )
         push!(cells, Leaf(ax))
     end
@@ -176,7 +159,6 @@ function _lower_group(p::Panel, x, time_name, vlines, hlines, annotations=Annota
         xlabel=time_name,
         decorations=merged,
         legend=true,
-        ylims=_ylims_guard(p.data),
     )
     return Leaf(ax)
 end

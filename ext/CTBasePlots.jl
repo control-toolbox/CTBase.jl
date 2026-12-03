@@ -156,11 +156,39 @@ Resolve the y-axis limits for `ax`.
 function _resolve_ylims(ax::Plotting.Axes)
     yl = ax.ylims
     yl === :auto_guarded || return yl
-    isempty(ax.series) && return :auto
-    ys = reduce(vcat, (s.y for s in ax.series))
-    isempty(ys) && return :auto
-    lo, hi = extrema(ys)
-    return (hi - lo) ≤ 1e-8 ? (lo - 1.0, hi + 1.0) : :auto
+    guarded = Plotting._guard_range(Plotting._data_range(ax)...)
+    return guarded === nothing ? :auto : guarded
+end
+
+# --- y-limits of an overlaid cell (CTBase.jl#686) -----------------------------
+
+"""
+Per plot, the [`CTBase.Plotting.YLimsTrack`](@extref) of each subplot whose y-limits the
+renderer resolves itself (and pins as numeric limits): `render!` re-resolves them over the
+union of the data. A subplot with `ylims` given by the user is not tracked.
+"""
+const _TRACKS = WeakKeyDict{Any,Dict{Int,Plotting.YLimsTrack}}()
+
+"""
+$(TYPEDSIGNATURES)
+
+Set the y-limits of subplot `sp` of `p` from the track `tr`: pinned when the data are
+(near-)constant, otherwise automatic, with room above the data for the annotations.
+"""
+function _apply_ylims!(p, sp::Int, tr::Plotting.YLimsTrack)
+    pinned = Plotting._guarded(tr)
+    if pinned !== nothing
+        Plots.plot!(p; subplot=sp, ylims=pinned)
+        return p
+    end
+    Plots.plot!(p; subplot=sp, ylims=:auto)
+    if tr.headroom
+        lo, hi = Plots.ylims(p[sp])
+        Plots.plot!(
+            p; subplot=sp, ylims=(lo, hi + Plotting._ANNOTATION_HEADROOM * (hi - lo))
+        )
+    end
+    return p
 end
 
 # --- drawing one Axes into subplot `sp` of plot `p` ---------------------------
@@ -300,7 +328,8 @@ Draw all series (in z-order) and decorations of `ax` into subplot `sp` of plot `
 
 `series_user` are forwarded to every series; `axes_user` are subplot attributes
 applied to the cell, with `legend`/`ylims` overriding the IR defaults. When
-`overlay` is true, only series and decorations are added (axis metadata untouched).
+`overlay` is true, only series and decorations are added (axis metadata untouched, except
+the y-limits resolved by the renderer, which are refitted to every series).
 """
 function _draw_axes!(
     p,
@@ -320,7 +349,15 @@ function _draw_axes!(
     for d in ax.decorations
         d isa Plotting.Annotation || _draw_decoration!(p, d, sp)
     end
-    overlay && return _draw_annotations!(p, ax, sp)
+    if overlay
+        # the limits pinned by the first `render` are re-resolved over the union of the data
+        tr = get(get(_TRACKS, p, Dict{Int,Plotting.YLimsTrack}()), sp, nothing)
+        if tr !== nothing
+            Plotting._extend!(tr, ax)
+            _apply_ylims!(p, sp, tr)
+        end
+        return _draw_annotations!(p, ax, sp)
+    end
     # user `legend` / `ylims` override the IR defaults; other user subplot attributes
     # (grid, framestyle, …) are applied as-is; reserved metadata keys are protected.
     # The legend shows when the IR asks for it (`:group`) or when a series carries a
@@ -345,6 +382,8 @@ function _draw_axes!(
     else
         Plots.plot!(p; attrs..., ylims=yl, extra...)
     end
+    tr = Plotting._ylims_track(ax; user_ylims=haskey(axes_user, :ylims))
+    tr === nothing || (get!(Dict{Int,Plotting.YLimsTrack}, _TRACKS, p)[sp] = tr)
     # automatic y-limits: room above the data for the annotations
     if !(yl isa Tuple) && any(d -> d isa Plotting.Annotation, ax.decorations)
         lo, hi = Plots.ylims(p[sp])
@@ -450,7 +489,8 @@ end
 $(TYPEDSIGNATURES)
 
 Overlay `fig` onto an existing Plots plot `target`, targeting existing subplots
-by the deterministic leaf order. Series/decorations are added; axes untouched.
+by the deterministic leaf order. Series/decorations are added; axes untouched, except
+the y-limits the renderer resolved itself, which are refitted so that no series is clipped.
 
 The label keywords `title`, `xlabel` and `ylabel` have no effect here, since the axes are
 untouched: they are ignored with a warning.
