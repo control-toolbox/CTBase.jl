@@ -60,8 +60,11 @@ function test_switching()
             Test.@test all(isnan, d[3, :])
             Test.@test d[4, :] == [3.0, 13.0]
             # the y-limits guard ignores the NaN rows
-            Test.@test Plotting._ylims_guard(d[:, 1]) === :auto
-            Test.@test Plotting._ylims_guard([1.0, NaN, 1.0]) == (0.0, 2.0)
+            guard(y) = Plotting._guard_range(
+                Plotting._data_range(Plotting.Axes([Plotting.Series(1.0:length(y), y)]))...
+            )
+            Test.@test guard(d[:, 1]) === nothing
+            Test.@test guard([1.0, NaN, 1.0]) == (0.0, 2.0)
             # lowered and rendered: the NaN row reaches the series
             node = Plotting.lower(Plotting.Panel(x, d; labels=["a", "b"]))
             s = first(Plotting.leaves(node)).axes.series[1]

@@ -54,6 +54,7 @@ using ..Core: Core
 
 include(joinpath(@__DIR__, "colors.jl"))
 include(joinpath(@__DIR__, "ir.jl"))
+include(joinpath(@__DIR__, "ylims.jl"))
 include(joinpath(@__DIR__, "attributes.jl"))
 include(joinpath(@__DIR__, "panel.jl"))
 include(joinpath(@__DIR__, "combinators.jl"))

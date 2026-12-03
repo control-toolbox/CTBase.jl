@@ -159,11 +159,7 @@ function _resolve_ylims(ax::Plotting.Axes)
     yl isa Tuple && return yl
     yl === :auto && return nothing
     # :auto_guarded
-    isempty(ax.series) && return nothing
-    ys = reduce(vcat, (s.y for s in ax.series); init=Float64[])
-    isempty(ys) && return nothing
-    lo, hi = extrema(ys)
-    return (hi - lo) ≤ 1e-8 ? (lo - 1.0, hi + 1.0) : nothing
+    return Plotting._guard_range(Plotting._data_range(ax)...)
 end
 
 """
@@ -280,6 +276,36 @@ function _draw_decoration!(axis, a::Plotting.Annotation)
     return axis
 end
 
+# --- y-limits of an overlaid cell (CTBase.jl#686) ---------------------------
+
+"""
+The [`CTBase.Plotting.YLimsTrack`](@extref) of each axis whose y-limits the renderer
+resolves itself (and pins): `render!` re-resolves them over the union of the data.
+"""
+const _TRACKS = WeakKeyDict{Any,Plotting.YLimsTrack}()
+
+"""
+$(TYPEDSIGNATURES)
+
+Set the y-limits of `axis` from the track `tr`: pinned when the data are (near-)constant,
+otherwise automatic, with room above the data for the annotations.
+"""
+function _apply_ylims!(axis, tr::Plotting.YLimsTrack)
+    pinned = Plotting._guarded(tr)
+    if pinned !== nothing
+        Makie.ylims!(axis, pinned[1], pinned[2])
+        return axis
+    end
+    Makie.ylims!(axis, nothing, nothing)
+    Makie.reset_limits!(axis)
+    if tr.headroom
+        r = axis.finallimits[]
+        lo, hi = r.origin[2], r.origin[2] + r.widths[2]
+        Makie.ylims!(axis, lo, hi + Plotting._ANNOTATION_HEADROOM * (hi - lo))
+    end
+    return axis
+end
+
 # --- drawing one Axes -------------------------------------------------------
 
 """
@@ -376,6 +402,8 @@ function _render_node!(
     )
     pinned = haskey(axes_user, :ylims) || _resolve_ylims(node.axes) !== nothing
     pinned || _annotation_headroom!(axis, node.axes)
+    tr = Plotting._ylims_track(node.axes; user_ylims=haskey(axes_user, :ylims))
+    tr === nothing || (_TRACKS[axis] = tr)
     return gl
 end
 
@@ -483,6 +511,11 @@ function Plotting.render!(
     for (i, leaf) in enumerate(Plotting.leaves(fig.root))
         i <= length(axs) || break
         _draw_into_axis!(axs[i], leaf.axes; series_user=series_user, overlay=true)
+        tr = get(_TRACKS, axs[i], nothing)
+        if tr !== nothing
+            Plotting._extend!(tr, leaf.axes)
+            _apply_ylims!(axs[i], tr)
+        end
     end
     return target
 end
