@@ -7,14 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### 🐛 Bug Fixes
-
-- **`plot!`: the y-limits follow the overlaid solution** ([#686](https://github.com/control-toolbox/CTBase.jl/issues/686)): `render!` left the limits of the first `render` untouched, so a larger curve overlaid on a cell whose limits had been pinned was clipped. The renderer pins numeric limits itself in two cases, the guard of a (near-)constant series (`:auto_guarded`) and the room above the data of a cell with annotations; it now keeps, for those cells, the range of the data drawn so far (`Plotting.YLimsTrack`) and re-resolves the limits over the union at each `render!` (Plots and Makie backends). The lowering no longer resolves the guard into a tuple of the IR (cells carry `ylims = :auto_guarded`, resolved by the renderer), which is what lets the renderer tell its own limits from a tuple given by the user. A `ylims` given by the user still wins.
-- **ForwardDiff through a flow: no "Cannot determine ordering of Dual tags"** ([#680](https://github.com/control-toolbox/CTBase.jl/issues/680)): the first `NonlinearSolve` shooting of a session through a flow, with ForwardDiff, failed on the ordering of the tags. ForwardDiff orders the tags of nested `Dual` numbers by a counter, and the count of a tag computed while a package was precompiling (here `NonlinearSolveTag`) is stored in its package image while the counter starts again from zero in a new session (JuliaDiff/ForwardDiff.jl#714): the outer tag counted more than the inner tag of the Hamiltonian gradient. The functions that `Differentiation` gives to an AD backend are now wrapped in `Differentiation.ADFunction`, and a new extension `CTBaseForwardDiff` orders their tags by nesting (the tag of a function differentiated at a `Dual{T}` value is inside `T`), and by the counter otherwise.
+## [0.30.18] - 2026-12-03
 
 ### ✨ New Features
 
 - **`DevTools.track_documentation_build`** ([#681](https://github.com/control-toolbox/CTBase.jl/issues/681), [#682](https://github.com/control-toolbox/CTBase.jl/pull/682)): follows a documentation build page by page, through the new `DocumenterProgress` extension (trigger: `Documenter`). It prints which page is being expanded with a `k/N` counter and the time of each page, tagging the pages built in draft mode and announcing the global draft mode; at the end it reports where the time went, with no assumption on the distribution of the times: how many pages make 50, 80 and 90% of the time, the critical pages with their compile share, the light pages, an optional breakdown per section, and an optional TSV file. No Documenter method is redefined: the extension adds its own stages to the Documenter pipeline. The options are `Options.OptionDefinition`s, validated when the function is called; a relative `tsv_path` is resolved against the caller's directory, not the docs root where `makedocs` runs. The tracker prints nothing with `doctest = :only`.
+
+### 🐛 Bug Fixes
+
+- **`plot!`: the y-limits follow the overlaid solution** ([#686](https://github.com/control-toolbox/CTBase.jl/issues/686)): `render!` left the limits of the first `render` untouched, so a larger curve overlaid on a cell whose limits had been pinned was clipped. The renderer pins numeric limits itself in two cases, the guard of a (near-)constant series (`:auto_guarded`) and the room above the data of a cell with annotations; it now keeps, for those cells, the range of the data drawn so far (`Plotting.YLimsTrack`) and re-resolves the limits over the union at each `render!` (Plots and Makie backends). The lowering no longer resolves the guard into a tuple of the IR (cells carry `ylims = :auto_guarded`, resolved by the renderer), which is what lets the renderer tell its own limits from a tuple given by the user. A `ylims` given by the user still wins.
+- **ForwardDiff through a flow: no "Cannot determine ordering of Dual tags"** ([#680](https://github.com/control-toolbox/CTBase.jl/issues/680)): the first `NonlinearSolve` shooting of a session through a flow, with ForwardDiff, failed on the ordering of the tags. ForwardDiff orders the tags of nested `Dual` numbers by a counter, and the count of a tag computed while a package was precompiling (here `NonlinearSolveTag`) is stored in its package image while the counter starts again from zero in a new session (JuliaDiff/ForwardDiff.jl#714): the outer tag counted more than the inner tag of the Hamiltonian gradient. The functions that `Differentiation` gives to an AD backend are now wrapped in `Differentiation.ADFunction`, and a new extension `CTBaseForwardDiff` orders their tags by nesting (the tag of a function differentiated at a `Dual{T}` value is inside `T`), and by the counter otherwise.
 
 ### 🧪 Testing
 
@@ -24,6 +26,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### 📚 Documentation
 
 - New guide page, *Documentation Progress*, and the API reference of the extension.
+
+### 📦 Dependencies
+
+- **ForwardDiff** is a new weak dependency (compat `"1"`, as in the test target): it activates the extension `CTBaseForwardDiff` ([#680](https://github.com/control-toolbox/CTBase.jl/issues/680)). Nothing changes for a package that does not load ForwardDiff.
 
 ### ✅ Compatibility
 
