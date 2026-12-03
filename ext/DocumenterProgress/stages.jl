@@ -57,7 +57,7 @@ Tell whether the tracker is armed and enabled.
 # Returns
 - `Bool`: `true` if `track_documentation_build` was called with `enabled=true`.
 """
-_active() = (c = CONFIG[]; c !== nothing && c.enabled)
+_active() = (c=CONFIG[]; c !== nothing && c.enabled)
 
 """
 $(TYPEDSIGNATURES)
@@ -182,7 +182,12 @@ function _end_page!(run::_Run, doc::Documenter.Document)
     push!(run.records, _PageRecord(run.name, seconds, compile, draft))
     if run.config.show_page_lines
         tag = draft ? "  [draft]" : ""
-        _say(run, :green, "  ✓", " $(_counter(run)) $(run.name)  $(_fmt_duration(seconds))$(tag)")
+        _say(
+            run,
+            :green,
+            "  ✓",
+            " $(_counter(run)) $(run.name)  $(_fmt_duration(seconds))$(tag)",
+        )
     end
     run.page = nothing
     return nothing
@@ -241,7 +246,12 @@ function Documenter.Selectors.runner(::Type{ProgressStart}, doc::Documenter.Docu
     RUN[] = run
     Base.cumulative_compile_timing(true)
     mode = Documenter.is_draft(doc) ? "on" : "off"
-    _say(run, :blue, "──", " DocumenterProgress: $(run.total) pages, global draft mode: $(mode)")
+    _say(
+        run,
+        :blue,
+        "──",
+        " DocumenterProgress: $(run.total) pages, global draft mode: $(mode)",
+    )
     return nothing
 end
 

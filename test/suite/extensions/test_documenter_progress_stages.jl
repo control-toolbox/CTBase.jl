@@ -29,10 +29,11 @@ function _build_site(; kwargs...)
     write(joinpath(src, "a.md"), "# A\n```@example\nsleep(0.05)\n```\n")
     write(joinpath(src, "b.md"), "# B\n```@example\nx = 1 + 1\n```\n")
     write(
-        joinpath(src, "c.md"), "```@meta\nDraft = true\n```\n# C\n```@example\nsleep(5)\n```\n"
+        joinpath(src, "c.md"),
+        "```@meta\nDraft = true\n```\n# C\n```@example\nsleep(5)\n```\n",
     )
     Logging.with_logger(Logging.NullLogger()) do
-        Documenter.makedocs(;
+        return Documenter.makedocs(;
             root=root,
             sitename="progress-test",
             remotes=nothing,
@@ -169,4 +170,6 @@ end
 end # module
 
 # Export to outer scope for TestRunner
-test_documenter_progress_stages() = TestDocumenterProgressStages.test_documenter_progress_stages()
+function test_documenter_progress_stages()
+    return TestDocumenterProgressStages.test_documenter_progress_stages()
+end
