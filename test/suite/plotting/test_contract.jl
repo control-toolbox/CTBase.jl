@@ -326,6 +326,52 @@ function test_contract()
             plain = Plotting.render(_figure())
             Test.@test all(sp -> isempty(sp[:annotations]), plain.subplots)
         end
+
+        Test.@testset "render! refits the y-limits to the overlaid data (#686)" begin
+            t = collect(range(0.0, 1.0, 21))
+            cell(y; kw...) = Plotting.Figure(
+                Plotting.lower(Plotting.Panel(t, reshape(y, :, 1); labels=["y"]); layout=:split, kw...),
+            )
+            flat = fill(1.0, length(t))
+            big = 22 .* sin.(2π .* t)
+            # first curve constant (axis pinned by the guard), second one far larger
+            plt = Plotting.render(cell(flat))
+            Plotting.render!(plt, cell(big))
+            lo, hi = Plots.ylims(plt.subplots[1])
+            Test.@test lo ≤ minimum(big) && hi ≥ maximum(big)
+            # the other way round, and a third overlay
+            plt = Plotting.render(cell(big))
+            Plotting.render!(plt, cell(flat))
+            Plotting.render!(plt, cell(3 .* big))
+            lo, hi = Plots.ylims(plt.subplots[1])
+            Test.@test lo ≤ minimum(3 .* big) && hi ≥ maximum(3 .* big)
+            # two constants: still guarded, the axis does not collapse
+            plt = Plotting.render(cell(flat))
+            Plotting.render!(plt, cell(flat))
+            lo, hi = Plots.ylims(plt.subplots[1])
+            Test.@test lo < 1.0 < hi
+            # two different constants: the union is not constant
+            plt = Plotting.render(cell(flat))
+            Plotting.render!(plt, cell(fill(5.0, length(t))))
+            lo, hi = Plots.ylims(plt.subplots[1])
+            Test.@test lo ≤ 1.0 && hi ≥ 5.0
+            # annotations: the headroom is re-applied over the union of the data
+            ann = [Plotting.Annotation(0.5, "bang")]
+            plt = Plotting.render(cell(flat; annotations=ann))
+            Plotting.render!(plt, cell(big))
+            lo, hi = Plots.ylims(plt.subplots[1])
+            Test.@test lo ≤ minimum(big)
+            Test.@test hi ≥ maximum(big) + 0.2 * (maximum(big) - minimum(big)) - 1e-6
+            # `ylims` given by the user keeps winning
+            plt = Plotting.render(cell(flat); ylims=(0.0, 2.0))
+            Plotting.render!(plt, cell(big))
+            Test.@test Plots.ylims(plt.subplots[1]) == (0.0, 2.0)
+            # plain automatic limits are left to Plots (widened by the new series)
+            plt = Plotting.render(cell(t))
+            Plotting.render!(plt, cell(big))
+            lo, hi = Plots.ylims(plt.subplots[1])
+            Test.@test lo ≤ minimum(big) && hi ≥ maximum(big)
+        end
     end
     return nothing
 end

@@ -374,6 +374,39 @@ function test_contract_makie()
             Test.@test all(ax -> _count_plots(ax, Makie.Text) == 0, _axes(g))
         end
 
+        Test.@testset "render! refits the y-limits to the overlaid data (#686)" begin
+            t = collect(range(0.0, 1.0, 21))
+            cell(y; kw...) = Plotting.Figure(
+                Plotting.lower(Plotting.Panel(t, reshape(y, :, 1); labels=["y"]); layout=:split, kw...),
+            )
+            flat = fill(1.0, length(t))
+            big = 22 .* sin.(2π .* t)
+            yrange(f) = (
+                r = first(x for x in f.content if x isa Makie.Axis).finallimits[];
+                (r.origin[2], r.origin[2] + r.widths[2])
+            )
+            f = Plotting.render(Plotting.MakieBackend(), cell(flat))
+            Plotting.render!(Plotting.MakieBackend(), f, cell(big))
+            lo, hi = yrange(f)
+            Test.@test lo ≤ minimum(big) && hi ≥ maximum(big)
+            # two constants: still guarded
+            f = Plotting.render(Plotting.MakieBackend(), cell(flat))
+            Plotting.render!(Plotting.MakieBackend(), f, cell(flat))
+            lo, hi = yrange(f)
+            Test.@test lo < 1.0 < hi
+            # annotations: headroom re-applied over the union
+            ann = [Plotting.Annotation(0.5, "bang")]
+            f = Plotting.render(Plotting.MakieBackend(), cell(flat; annotations=ann))
+            Plotting.render!(Plotting.MakieBackend(), f, cell(big))
+            lo, hi = yrange(f)
+            Test.@test lo ≤ minimum(big)
+            Test.@test hi ≥ maximum(big) + 0.2 * (maximum(big) - minimum(big)) - 1e-6
+            # `ylims` given by the user keeps winning
+            f = Plotting.render(Plotting.MakieBackend(), cell(flat); ylims=(0.0, 2.0))
+            Plotting.render!(Plotting.MakieBackend(), f, cell(big))
+            Test.@test yrange(f)[2] ≈ 2.0 atol = 1e-6
+        end
+
         Test.@testset "unknown backend still errors (guards the fallback refactor)" begin
             Test.@test_throws Exceptions.ExtensionError Plotting.render(
                 DummyBackend(), _figure()

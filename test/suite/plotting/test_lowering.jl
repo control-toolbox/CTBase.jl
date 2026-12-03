@@ -72,11 +72,15 @@ function test_lowering()
         end
 
         Test.@testset "ylims guard for a constant series" begin
+            # the lowering leaves the guard to the renderer (:auto_guarded, #686)
             p = Plotting.Panel(t, reshape(fill(5.0, length(t)), :, 1); labels=["c"])
             leaf = Plotting.lower(p; layout=:split)
-            Test.@test leaf.axes.ylims == (4.0, 6.0)     # widened around 5
+            Test.@test leaf.axes.ylims === :auto_guarded
+            Test.@test Plotting._guard_range(Plotting._data_range(leaf.axes)...) == (4.0, 6.0)
             p2 = Plotting.Panel(t, reshape(t, :, 1); labels=["u"])
-            Test.@test Plotting.lower(p2; layout=:split).axes.ylims === :auto
+            leaf2 = Plotting.lower(p2; layout=:split)
+            Test.@test leaf2.axes.ylims === :auto_guarded
+            Test.@test Plotting._guard_range(Plotting._data_range(leaf2.axes)...) === nothing
         end
 
         Test.@testset "decorations: vlines on every cell, hlines per component" begin
