@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.30.18] - 2026-12-03
+
 ### ✨ New Features
 
 - **`DevTools.track_documentation_build`** ([#681](https://github.com/control-toolbox/CTBase.jl/issues/681), [#682](https://github.com/control-toolbox/CTBase.jl/pull/682)): follows a documentation build page by page, through the new `DocumenterProgress` extension (trigger: `Documenter`). It prints which page is being expanded with a `k/N` counter and the time of each page, tagging the pages built in draft mode and announcing the global draft mode; at the end it reports where the time went, with no assumption on the distribution of the times: how many pages make 50, 80 and 90% of the time, the critical pages with their compile share, the light pages, an optional breakdown per section, and an optional TSV file. No Documenter method is redefined: the extension adds its own stages to the Documenter pipeline. The options are `Options.OptionDefinition`s, validated when the function is called; a relative `tsv_path` is resolved against the caller's directory, not the docs root where `makedocs` runs. The tracker prints nothing with `doctest = :only`.
