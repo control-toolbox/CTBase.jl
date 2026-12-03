@@ -9,19 +9,19 @@ kind = "stable"
 mode = "autonomous"            # supervised or autonomous: the human's choice
 requested_by = "ocots"    # the GitHub login of the person who validated the proposal
 reference = "0.30.17"
-base = "96236304aab02eef3a91b69db33cad860be388d4"
+base = "434ef8677f51cda7765891957d151f9e0eccdad4"
 
 [versions]
 ct_agents = "v0.5.0"
 ct_conventions = "v0.15.0"
-ctactions = "b8ce7cf"
+ctactions = "9477ec1"
 
 [facts]
 expected_version = "0.30.18"
 breaking = false
 feature = true
 rel4 = true
-rel7 = 15
+rel7 = 20
 jump = "none"
 labels = ["run breakage", "run ci github-runner", "run documentation", "documentation push preview"]
 
@@ -36,3 +36,15 @@ id = "compat-ForwardDiff"
 what = "`[compat]` of `ForwardDiff`: `none` → `1`"
 verdict = "covered"   # covered, added, not-user-facing
 note = "The bound `ForwardDiff = \"1\"` is the one of the test target, now also the compat of the weak dependency; stated in the new Dependencies entry."
+
+[[review]]
+id = "pr-685"
+what = "#685 [AUTO] JuliaFormatter.jl run"
+verdict = "not-user-facing"   # covered, added, not-user-facing
+note = "Automatic formatting of .jl files (whitespace only), no behaviour change."
+
+[[review]]
+id = "wording-d088b6e7"
+what = "under Bug Fixes, \"no longer\" in the entry of #686"
+verdict = "covered"   # covered, added, not-user-facing
+note = "Not a break: the entry says that lower no longer resolves the guard into a tuple, which is the documented :auto_guarded value of Axes.ylims, resolved by the renderers; the plots are unchanged except that plot! no longer clips. Nothing public is removed or renamed."
