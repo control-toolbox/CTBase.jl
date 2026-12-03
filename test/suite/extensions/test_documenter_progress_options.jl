@@ -76,7 +76,8 @@ function test_documenter_progress_options()
             dir = realpath(mktempdir())  # `pwd()` resolves symlinks (macOS /var)
             c = cd(() -> DocumenterProgress._build_config((tsv_path="sub/times.tsv",)), dir)
             Test.@test c.tsv_path == joinpath(dir, "sub", "times.tsv")
-            Test.@test DocumenterProgress._build_config((tsv_path=nothing,)).tsv_path === nothing
+            Test.@test DocumenterProgress._build_config((tsv_path=nothing,)).tsv_path ===
+                nothing
         end
 
         Test.@testset "Unknown option" begin
@@ -104,5 +105,6 @@ end
 end # module
 
 # Export to outer scope for TestRunner
-test_documenter_progress_options() =
-    TestDocumenterProgressOptions.test_documenter_progress_options()
+function test_documenter_progress_options()
+    return TestDocumenterProgressOptions.test_documenter_progress_options()
+end

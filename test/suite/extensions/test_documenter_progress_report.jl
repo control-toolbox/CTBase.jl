@@ -9,17 +9,22 @@ const SHOWTIMING = isdefined(Main, :TestData) ? Main.TestData.SHOWTIMING : true
 
 const DP = Base.get_extension(CTBase, :DocumenterProgress)
 
-_rec(name, seconds, compile=0.0, draft=false) = DP._PageRecord(name, seconds, compile, draft)
+function _rec(name, seconds, compile=0.0, draft=false)
+    return DP._PageRecord(name, seconds, compile, draft)
+end
 _cfg(; kwargs...) = DP._build_config(NamedTuple(kwargs))
-_lines(records; elapsed=sum(r.seconds for r in records; init=0.0), kwargs...) = begin
+function _lines(records; elapsed=sum(r.seconds for r in records; init=0.0), kwargs...)
     cfg = _cfg(; kwargs...)
     return DP._render(DP._summarize(records, cfg, elapsed), cfg)
 end
 
 # Ten similar heavy pages among 48 light ones.
-_ten_similar() = vcat(
-    [_rec("heavy/p$(i).md", 10.0) for i in 1:10], [_rec("light/q$(i).md", 0.1) for i in 1:48]
-)
+function _ten_similar()
+    return vcat(
+        [_rec("heavy/p$(i).md", 10.0) for i in 1:10],
+        [_rec("light/q$(i).md", 0.1) for i in 1:48],
+    )
+end
 
 function test_documenter_progress_report()
     Test.@testset verbose = VERBOSE showtiming = SHOWTIMING "DocumenterProgress report" begin
@@ -55,16 +60,29 @@ function test_documenter_progress_report()
             head, lines = DP._render(s, _cfg())
             Test.@test occursin("58 pages in 1 min 45 s", head)
             Test.@test occursin("(skewed)", head)
-            Test.@test any(l -> occursin("50% of the time in 6 pages (10%), 80% in 9 pages (16%), 90% in 10 pages (17%)", l), lines)
+            Test.@test any(
+                l -> occursin(
+                    "50% of the time in 6 pages (10%), 80% in 9 pages (16%), 90% in 10 pages (17%)",
+                    l,
+                ),
+                lines,
+            )
             Test.@test any(l -> occursin("distribution: concentrated", l), lines)
-            Test.@test any(l -> occursin("light: 48 pages under 2.0 s = 4.6% of the time", l), lines)
+            Test.@test any(
+                l -> occursin("light: 48 pages under 2.0 s = 4.6% of the time", l), lines
+            )
         end
 
         Test.@testset "One dominant page" begin
             recs = vcat([_rec("big.md", 100.0, 60.0)], [_rec("s$(i).md", 1.0) for i in 1:9])
             head, lines = _lines(recs)
             Test.@test any(l -> occursin("50% of the time in 1 page (10%)", l), lines)
-            Test.@test any(l -> occursin("critical", l) && occursin("big.md 1 min 40 s (60% compile)", l), lines)
+            Test.@test any(
+                l ->
+                    occursin("critical", l) &&
+                    occursin("big.md 1 min 40 s (60% compile)", l),
+                lines,
+            )
             Test.@test any(l -> occursin("compile: 55% of the total time", l), lines)
         end
 
@@ -84,7 +102,12 @@ function test_documenter_progress_report()
             for recs in (
                 [_rec("a.md", 99.0), _rec("b.md", 1.0)],
                 [_rec("a.md", 90.0), _rec("b.md", 5.0), _rec("c.md", 5.0)],
-                [_rec("a.md", 60.0), _rec("b.md", 20.0), _rec("c.md", 10.0), _rec("d.md", 10.0)],
+                [
+                    _rec("a.md", 60.0),
+                    _rec("b.md", 20.0),
+                    _rec("c.md", 10.0),
+                    _rec("d.md", 10.0),
+                ],
             )
                 s = DP._summarize(recs, _cfg(), 100.0)
                 Test.@test s.critical_count == 1
@@ -110,7 +133,9 @@ function test_documenter_progress_report()
         end
 
         Test.@testset "Options switch parts of the report" begin
-            recs = vcat([_rec("a/x.md", 8.0, 4.0)], [_rec("b/y.md", 2.0), _rec("z.md", 0.5)])
+            recs = vcat(
+                [_rec("a/x.md", 8.0, 4.0)], [_rec("b/y.md", 2.0), _rec("z.md", 0.5)]
+            )
             _, lines = _lines(recs; show_compile=false)
             Test.@test !any(l -> occursin("compile", l), lines)
             _, lines = _lines(recs; show_sections=true)
@@ -151,4 +176,6 @@ end
 end # module
 
 # Export to outer scope for TestRunner
-test_documenter_progress_report() = TestDocumenterProgressReport.test_documenter_progress_report()
+function test_documenter_progress_report()
+    return TestDocumenterProgressReport.test_documenter_progress_report()
+end

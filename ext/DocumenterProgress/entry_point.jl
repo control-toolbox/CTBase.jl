@@ -23,9 +23,7 @@ Configure the documentation build progress report. Call it before `makedocs`.
 
 See also: [`CTBase.DevTools.track_documentation_build`](@extref)
 """
-function DevTools.track_documentation_build(
-    ::DevTools.DocumenterProgressTag; kwargs...
-)
+function DevTools.track_documentation_build(::DevTools.DocumenterProgressTag; kwargs...)
     CONFIG[] = _build_config(NamedTuple(kwargs))
     return nothing
 end

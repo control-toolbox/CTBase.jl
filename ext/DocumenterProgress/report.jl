@@ -196,27 +196,32 @@ function _render(s::_Summary, cfg::_Config)
         _pages(s.n),
         " in ",
         _fmt_duration(s.elapsed),
-        s.n == 0 ? "" : string(
+        if s.n == 0
+            ""
+        else
+            string(
             " — median ",
             _fmt_duration(s.median),
             ", mean ",
             _fmt_duration(s.mean),
             s.skewed ? " (skewed)" : "",
-        ),
+        )
+        end,
     )
     lines = String[]
     (s.n == 0 || s.total <= 0) && return head, lines
 
     parts = [
-        string(_pct(l), i == 1 ? " of the time" : "", " in $(_pages(k)) ($(_pct(k / s.n)))")
-        for (i, (l, k)) in enumerate(s.levels)
+        string(
+            _pct(l), i == 1 ? " of the time" : "", " in $(_pages(k)) ($(_pct(k / s.n)))"
+        ) for (i, (l, k)) in enumerate(s.levels)
     ]
     push!(lines, "concentration: " * join(parts, ", "))
 
     crit = map(s.critical) do r
         share = r.seconds > 0 ? min(r.compile_seconds, r.seconds) / r.seconds : 0.0
         c = cfg.show_compile ? string(" (", _pct(share), " compile)") : ""
-        string(r.name, " ", _fmt_duration(r.seconds), c)
+        return string(r.name, " ", _fmt_duration(r.seconds), c)
     end
     hidden = s.critical_count - length(s.critical)
     push!(
@@ -229,7 +234,11 @@ function _render(s::_Summary, cfg::_Config)
     )
     s.n >= 2 && push!(
         lines,
-        s.flat ? "distribution: flat, no dominant page" : "distribution: concentrated in a few pages",
+        if s.flat
+            "distribution: flat, no dominant page"
+        else
+            "distribution: concentrated in a few pages"
+        end,
     )
     cfg.show_compile && push!(lines, "compile: $(_pct(s.compile_share)) of the total time")
     push!(
@@ -239,7 +248,10 @@ function _render(s::_Summary, cfg::_Config)
     cfg.show_sections && push!(
         lines,
         "sections: " * join(
-            ("$(name) $(_fmt_duration(t)) ($(_pct(t / s.total)))" for (name, t) in s.sections),
+            (
+                "$(name) $(_fmt_duration(t)) ($(_pct(t / s.total)))" for
+                (name, t) in s.sections
+            ),
             ", ",
         ),
     )
@@ -265,7 +277,13 @@ function _write_tsv(path::AbstractString, records::Vector{_PageRecord})
         for r in records
             println(
                 io,
-                r.name, '\t', round(r.seconds; digits=3), '\t', round(r.compile_seconds; digits=3), '\t', r.draft,
+                r.name,
+                '\t',
+                round(r.seconds; digits=3),
+                '\t',
+                round(r.compile_seconds; digits=3),
+                '\t',
+                r.draft,
             )
         end
     end

@@ -64,7 +64,9 @@ function _check_levels(x)
         !isempty(x) &&
         all(_is_share, x) &&
         all(i -> x[i] < x[i + 1], firstindex(x):(lastindex(x) - 1))
-    return _require(ok, :pareto_levels, x, "a non-empty, strictly increasing list in ]0, 1]")
+    return _require(
+        ok, :pareto_levels, x, "a non-empty, strictly increasing list in ]0, 1]"
+    )
 end
 
 # `io` defaults to `nothing` and is resolved to `stderr` when printing: a `stderr` stored
@@ -125,7 +127,8 @@ const _OPTIONS = (
         type=Real,
         default=2.0,
         description="Duration in seconds under which a page counts as light",
-        validator=x -> _require(isfinite(x) && x >= 0, :light_threshold, x, "a finite number >= 0"),
+        validator=x ->
+            _require(isfinite(x) && x >= 0, :light_threshold, x, "a finite number >= 0"),
     ),
     show_compile=Options.OptionDefinition(;
         name=:show_compile,
