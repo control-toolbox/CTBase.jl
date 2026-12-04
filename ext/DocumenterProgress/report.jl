@@ -200,12 +200,12 @@ function _render(s::_Summary, cfg::_Config)
             ""
         else
             string(
-            " — median ",
-            _fmt_duration(s.median),
-            ", mean ",
-            _fmt_duration(s.mean),
-            s.skewed ? " (skewed)" : "",
-        )
+                " — median ",
+                _fmt_duration(s.median),
+                ", mean ",
+                _fmt_duration(s.mean),
+                s.skewed ? " (skewed)" : "",
+            )
         end,
     )
     lines = String[]

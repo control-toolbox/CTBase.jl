@@ -153,12 +153,6 @@ function _lower_group(p::Panel, x, time_name, vlines, hlines, annotations=Annota
     end
     append!(merged, vlines)
     append!(merged, annotations)
-    ax = Axes(
-        series;
-        title=p.title,
-        xlabel=time_name,
-        decorations=merged,
-        legend=true,
-    )
+    ax = Axes(series; title=p.title, xlabel=time_name, decorations=merged, legend=true)
     return Leaf(ax)
 end
