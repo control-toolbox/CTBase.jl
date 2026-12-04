@@ -76,11 +76,13 @@ function test_lowering()
             p = Plotting.Panel(t, reshape(fill(5.0, length(t)), :, 1); labels=["c"])
             leaf = Plotting.lower(p; layout=:split)
             Test.@test leaf.axes.ylims === :auto_guarded
-            Test.@test Plotting._guard_range(Plotting._data_range(leaf.axes)...) == (4.0, 6.0)
+            Test.@test Plotting._guard_range(Plotting._data_range(leaf.axes)...) ==
+                (4.0, 6.0)
             p2 = Plotting.Panel(t, reshape(t, :, 1); labels=["u"])
             leaf2 = Plotting.lower(p2; layout=:split)
             Test.@test leaf2.axes.ylims === :auto_guarded
-            Test.@test Plotting._guard_range(Plotting._data_range(leaf2.axes)...) === nothing
+            Test.@test Plotting._guard_range(Plotting._data_range(leaf2.axes)...) ===
+                nothing
         end
 
         Test.@testset "decorations: vlines on every cell, hlines per component" begin

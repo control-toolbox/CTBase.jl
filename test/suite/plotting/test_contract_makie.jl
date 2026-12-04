@@ -377,12 +377,16 @@ function test_contract_makie()
         Test.@testset "render! refits the y-limits to the overlaid data (#686)" begin
             t = collect(range(0.0, 1.0, 21))
             cell(y; kw...) = Plotting.Figure(
-                Plotting.lower(Plotting.Panel(t, reshape(y, :, 1); labels=["y"]); layout=:split, kw...),
+                Plotting.lower(
+                    Plotting.Panel(t, reshape(y, :, 1); labels=["y"]);
+                    layout=:split,
+                    kw...,
+                ),
             )
             flat = fill(1.0, length(t))
             big = 22 .* sin.(2π .* t)
             yrange(f) = (
-                r = first(x for x in f.content if x isa Makie.Axis).finallimits[];
+                r=first(x for x in f.content if x isa Makie.Axis).finallimits[];
                 (r.origin[2], r.origin[2] + r.widths[2])
             )
             f = Plotting.render(Plotting.MakieBackend(), cell(flat))

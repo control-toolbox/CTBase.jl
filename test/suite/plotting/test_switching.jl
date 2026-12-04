@@ -61,7 +61,7 @@ function test_switching()
             Test.@test d[4, :] == [3.0, 13.0]
             # the y-limits guard ignores the NaN rows
             guard(y) = Plotting._guard_range(
-                Plotting._data_range(Plotting.Axes([Plotting.Series(1.0:length(y), y)]))...
+                Plotting._data_range(Plotting.Axes([Plotting.Series(1.0:length(y), y)]))...,
             )
             Test.@test guard(d[:, 1]) === nothing
             Test.@test guard([1.0, NaN, 1.0]) == (0.0, 2.0)
