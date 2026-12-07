@@ -16,7 +16,7 @@ It provides the **base layer** shared by all packages: common types, structured 
     Downstream packages (e.g. [OptimalControl.jl](https://github.com/control-toolbox/OptimalControl.jl))
     may re-export selected symbols for convenience.
 
-!!! tip "[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/control-toolbox/CTBase.jl)"
+!!! tip "[![Ask DeepWiki](https://img.shields.io/badge/Ask-DeepWiki-blue.svg)](https://deepwiki.com/control-toolbox/CTBase.jl)"
     DeepWiki offers an interactive, AI-generated overview of this codebase. Answers may be inaccurate — use this
     reference documentation as the source of truth.
 
