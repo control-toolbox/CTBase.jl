@@ -103,6 +103,25 @@ function control_dependence(obj::Any)
     )
 end
 
+"""
+$(TYPEDSIGNATURES)
+
+A control-dependence value, such as `WithControl()`, has the control-dependence trait.
+
+See also: [`CTBase.Traits.control_dependence`](@extref).
+"""
+has_control_dependence_trait(::ControlDependence) = true
+
+"""
+$(TYPEDSIGNATURES)
+
+Return the type of a control-dependence value: the predicates of the family thus apply to the values
+themselves, as in `has_control(WithControl())`.
+
+See also: [`CTBase.Traits.ControlDependence`](@extref).
+"""
+control_dependence(trait::ControlDependence) = typeof(trait)
+
 # =============================================================================
 # Trait accessors
 # =============================================================================

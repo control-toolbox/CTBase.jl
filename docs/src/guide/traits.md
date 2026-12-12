@@ -29,9 +29,7 @@ Does the object depend on time ``t``?
 | [`Traits.Autonomous`](@ref CTBase.Traits.Autonomous) | ``t`` is not an argument |
 | [`Traits.NonAutonomous`](@ref CTBase.Traits.NonAutonomous) | ``t`` must be supplied |
 
-Both are abstract subtypes of [`Traits.TimeDependence`](@ref CTBase.Traits.TimeDependence).
-Because they are abstract, they can only appear as type parameters — they are not
-instantiated, only dispatched upon.
+Both are concrete subtypes of [`Traits.TimeDependence`](@ref CTBase.Traits.TimeDependence):
 
 ```@repl traits
 Traits.Autonomous <: Traits.TimeDependence
@@ -53,6 +51,14 @@ Both are concrete subtypes of [`Traits.VariableDependence`](@ref CTBase.Traits.V
 ```@repl traits
 Traits.Fixed <: Traits.VariableDependence
 Traits.NonFixed <: Traits.VariableDependence
+```
+
+For an optimal control problem, [`Traits.NoVariable`](@ref CTBase.Traits.NoVariable) and
+[`Traits.WithVariable`](@ref CTBase.Traits.WithVariable) are aliases of these two types:
+
+```@repl traits
+Traits.NoVariable === Traits.Fixed
+Traits.WithVariable === Traits.NonFixed
 ```
 
 ### Control dependence
@@ -180,13 +186,16 @@ Traits.is_state_constraint(g)
 The last two are *default-valued capabilities* (see the contracts below); integration
 mode and dynamics are fixed by the concrete type.
 
-!!! note "Abstract tags vs. concrete tags"
-    Time-dependence tags (`Autonomous`, `NonAutonomous`) are **abstract** types
-    because they are only ever used as type-parameter *values* (e.g. `Model{Autonomous}`)
-    — never instantiated. All other tags (`Fixed`/`NonFixed`, `ControlFree`/`WithControl`,
-    `InPlace`/`OutOfPlace`, …) are **concrete** empty singletons. In practice every tag
-    is compared as a type (`control_dependence(obj) === Traits.ControlFree`), so the
-    two forms are used interchangeably.
+!!! note "Types and values"
+    Every tag is a **concrete** empty type, compared as a type in practice
+    (`control_dependence(obj) === Traits.ControlFree`) and used as a type parameter
+    (`Model{Autonomous}`). The accessors return the type. The predicates of time, variable
+    and control dependence also accept a value of the family:
+
+    ```@repl traits
+    Traits.is_autonomous(Traits.Autonomous())
+    Traits.has_variable(Traits.NoVariable())
+    ```
 
 ## The trait contract — two templates
 

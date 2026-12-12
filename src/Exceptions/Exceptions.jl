@@ -48,6 +48,7 @@ include("display.jl")
 # Export public API
 export CTException
 export IncorrectArgument, PreconditionError, NotImplemented, ParsingError
+export Issue
 export AmbiguousDescription, ExtensionError, SolverFailure
 
 end # module

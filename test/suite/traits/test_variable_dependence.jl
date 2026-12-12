@@ -37,6 +37,15 @@ function test_variable_dependence()
         # ====================================================================
 
         Test.@testset "UNIT TESTS - Trait Types" begin
+            Test.@testset "Trait values" begin
+                Test.@test Traits.NoVariable === Traits.Fixed
+                Test.@test Traits.WithVariable === Traits.NonFixed
+                Test.@test Traits.variable_dependence(Traits.Fixed()) === Traits.Fixed
+                Test.@test Traits.has_variable(Traits.WithVariable())
+                Test.@test !Traits.has_variable(Traits.NoVariable())
+                Test.@test Traits.is_nonvariable(Traits.NoVariable())
+            end
+
             Test.@testset "VariableDependence abstract type" begin
                 Test.@test isdefined(Traits, :VariableDependence)
                 Test.@test Traits.Fixed <: Traits.VariableDependence

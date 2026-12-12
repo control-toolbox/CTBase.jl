@@ -117,6 +117,33 @@ end
 """
 $(TYPEDSIGNATURES)
 
+Lines of text showing numbered issues, each followed by its context and its hint, if any.
+
+# Arguments
+- `issues::Vector{Issue}`: The issues to show.
+
+# Returns
+- `Vector{String}`: One element per line to print.
+"""
+function _issue_lines(issues::Vector{Issue})
+    lines = String[]
+    for (k, issue) in enumerate(issues)
+        number = "$k. "
+        indent = " "^length(number)
+        text = String.(split(rstrip(issue.msg), '\n'))
+        push!(lines, number * first(text))
+        isnothing(issue.context) || push!(text, "Context: " * issue.context)
+        isnothing(issue.suggestion) || push!(text, "Hint: " * issue.suggestion)
+        for entry in text[2:end], line in split(entry, '\n')
+            push!(lines, indent * line)
+        end
+    end
+    return lines
+end
+
+"""
+$(TYPEDSIGNATURES)
+
 Build primary field `(label, value, color)` tuples for `ParsingError` display.
 
 # Arguments
@@ -131,6 +158,7 @@ Build primary field `(label, value, color)` tuples for `ParsingError` display.
 function _build_primary_pairs(e::ParsingError)
     pairs = []
     !isnothing(e.location) && push!(pairs, ("Location", string(e.location), :default))
+    isempty(e.issues) || push!(pairs, ("Issues", _issue_lines(e.issues), :default))
     return pairs
 end
 
@@ -268,7 +296,7 @@ Print a pipe-formatted field with dynamic label alignment.
 """
 function _print_pipe_field(io, label::String, value, max_len::Int, color::Symbol)
     if value isa Vector
-        # Multi-line case: AmbiguousDescription.candidates
+        # Multi-line case: AmbiguousDescription.candidates, ParsingError.issues
         for (i, v) in enumerate(value)
             if i == 1
                 print(

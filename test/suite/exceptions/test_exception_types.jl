@@ -161,8 +161,39 @@ function test_exception_types()
             Test.@test e.location == "line 42, column 15"
             Test.@test e.suggestion == "Check syntax balance or remove extra 'end'"
 
+            Test.@test isnothing(e.context)
+            Test.@test isempty(e.issues)
+
             # Test that it can be thrown
             Test.@test_throws Exceptions.ParsingError throw(Exceptions.ParsingError("Test"))
+        end
+
+        Test.@testset "ParsingError - Several issues" begin
+            issue = Exceptions.Issue("unknown name y")
+            Test.@test issue.msg == "unknown name y"
+            Test.@test isnothing(issue.suggestion)
+            Test.@test isnothing(issue.context)
+            Test.@test !(issue isa Exception)
+
+            issue = Exceptions.Issue("missing bound"; suggestion="add it", context="line 3")
+            Test.@test issue.suggestion == "add it"
+            Test.@test issue.context == "line 3"
+
+            e = Exceptions.ParsingError(
+                "1 statement is not understood"; context="block", issues=[issue]
+            )
+            Test.@test e.context == "block"
+            Test.@test only(e.issues) === issue
+
+            # Equal field by field, with or without issues
+            same = Exceptions.ParsingError(
+                "1 statement is not understood"; context="block", issues=[issue]
+            )
+            Test.@test e == same
+            Test.@test hash(e) == hash(same)
+            Test.@test e != Exceptions.ParsingError("1 statement is not understood")
+            Test.@test Exceptions.ParsingError("a") == Exceptions.ParsingError("a")
+            Test.@test length(unique([e, same])) == 1
         end
 
         Test.@testset "AmbiguousDescription - Construction" begin

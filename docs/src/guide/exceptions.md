@@ -240,6 +240,8 @@ CTBase.Exceptions.ParsingError <: CTBase.Exceptions.CTException
 - `msg::String`: Error message
 - `location::Union{String,Nothing}`: Where in the input the error occurred (optional)
 - `suggestion::Union{String,Nothing}`: How to fix the syntax (optional)
+- `context::Union{String,Nothing}`: Where the error occurred (optional)
+- `issues::Vector{Issue}`: Every problem found, when there are several (empty by default)
 
 **Example**:
 
@@ -251,6 +253,20 @@ throw(CTBase.Exceptions.ParsingError(
     suggestion="Check for unmatched 'begin' or remove extra 'end'"
 ))
 
+```
+
+A parser that finds several problems reports them together, each as an
+[`Issue`](@ref CTBase.Exceptions.Issue) with its own message, suggestion and context:
+
+```@repl
+using CTBase: CTBase
+throw(CTBase.Exceptions.ParsingError(
+    "2 statements are not understood";
+    issues=[
+        CTBase.Exceptions.Issue("unknown name y"; context="line 3"),
+        CTBase.Exceptions.Issue("missing bound"; suggestion="add an upper bound"),
+    ],
+))
 ```
 
 **Use this exception** when parsing user input, configuration files, or DSL expressions.
