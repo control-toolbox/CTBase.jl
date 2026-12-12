@@ -7,11 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.30.19-beta] - 2026-12-12
+
 ### ✨ New Features
 
-- **`Traits`: time-dependence tags are concrete**: `Autonomous` and `NonAutonomous` were abstract types; they are now empty structs, as the tags of the other families, so that `Autonomous()` is a value. The predicates and accessors of time, variable and control dependence accept such values: `is_autonomous(Autonomous())`, `has_control(WithControl())`.
-- **`Traits.NoVariable` and `Traits.WithVariable`**: aliases of `Fixed` and `NonFixed`, in the words of an optimal control problem.
-- **`Exceptions.Issue`, and `ParsingError` with several problems**: `ParsingError` takes two new optional keywords, `context` and `issues`, a vector of `Issue` (`msg`, `suggestion`, `context`), shown as a numbered list. A parser can thus report every problem at once.
+- **`Traits`: time-dependence tags are concrete** ([#691](https://github.com/control-toolbox/CTBase.jl/pull/691)): `Autonomous` and `NonAutonomous` were abstract types; they are now empty structs, as the tags of the other families, so that `Autonomous()` is a value. The predicates and accessors of time, variable and control dependence accept such values: `is_autonomous(Autonomous())`, `has_control(WithControl())`.
+- **`Traits.NoVariable` and `Traits.WithVariable`** ([#691](https://github.com/control-toolbox/CTBase.jl/pull/691)): aliases of `Fixed` and `NonFixed`, in the words of an optimal control problem.
+- **`Exceptions.Issue`, and `ParsingError` with several problems** ([#691](https://github.com/control-toolbox/CTBase.jl/pull/691)): `ParsingError` takes two new optional keywords, `context` and `issues`, a vector of `Issue` (`msg`, `suggestion`, `context`), shown as a numbered list. A parser can thus report every problem at once.
 
 ### 🧪 Testing
 
@@ -19,7 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### 📚 Documentation
 
-- Guide pages *Traits* and *Exceptions*.
+- Guide pages *Traits* and *Exceptions* ([#691](https://github.com/control-toolbox/CTBase.jl/pull/691)).
+- The DeepWiki badge is served by shields.io ([#690](https://github.com/control-toolbox/CTBase.jl/pull/690)).
 
 ### ✅ Compatibility
 
