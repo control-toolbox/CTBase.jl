@@ -36,6 +36,14 @@ function test_control_dependence()
         # ====================================================================
 
         Test.@testset "UNIT TESTS - Trait Types" begin
+            Test.@testset "Trait values" begin
+                Test.@test Traits.control_dependence(Traits.WithControl()) ===
+                    Traits.WithControl
+                Test.@test Traits.has_control(Traits.WithControl())
+                Test.@test !Traits.has_control(Traits.ControlFree())
+                Test.@test Traits.is_control_free(Traits.ControlFree())
+            end
+
             Test.@testset "ControlDependence abstract type" begin
                 Test.@test isdefined(Traits, :ControlDependence)
                 Test.@test Traits.ControlFree <: Traits.ControlDependence

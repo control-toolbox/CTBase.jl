@@ -60,6 +60,8 @@ const EXPORTED_CONCRETE_TYPES = (
     :NonAutonomous,
     :Fixed,
     :NonFixed,
+    :NoVariable,
+    :WithVariable,
     :ControlFree,
     :WithControl,
 )

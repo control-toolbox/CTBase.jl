@@ -3,7 +3,8 @@
 #
 # These were historically defined in CTModels.Components; they now live here so
 # the whole ecosystem (CTModels, CTFlows, ...) shares a single set of types.
-# Kept as abstract types (used as the `Model{TD,...}` type parameter in CTModels).
+# Concrete, like the tags of the other families: used as a type parameter (`Model{TD,...}`
+# in CTModels), or as a value, `Autonomous()`.
 # =============================================================================
 
 """
@@ -28,7 +29,7 @@ rather than `ẋ = f(t, x, u)`.
 
 See also: [`CTBase.Traits.TimeDependence`](@extref), [`CTBase.Traits.NonAutonomous`](@extref).
 """
-abstract type Autonomous <: TimeDependence end
+struct Autonomous <: TimeDependence end
 
 """
 $(TYPEDEF)
@@ -38,7 +39,7 @@ time. For non-autonomous systems, the dynamics have the form `ẋ = f(t, x, u)`.
 
 See also: [`CTBase.Traits.TimeDependence`](@extref), [`CTBase.Traits.Autonomous`](@extref).
 """
-abstract type NonAutonomous <: TimeDependence end
+struct NonAutonomous <: TimeDependence end
 
 # =============================================================================
 # Time-dependence trait contract
@@ -93,6 +94,25 @@ function time_dependence(obj::Any)
         obj, :time_dependence, "time-dependence", "Autonomous or NonAutonomous"
     )
 end
+
+"""
+$(TYPEDSIGNATURES)
+
+A time-dependence value, such as `Autonomous()`, has the time-dependence trait.
+
+See also: [`CTBase.Traits.time_dependence`](@extref).
+"""
+has_time_dependence_trait(::TimeDependence) = true
+
+"""
+$(TYPEDSIGNATURES)
+
+Return the type of a time-dependence value: the predicates of the family thus apply to the values
+themselves, as in `is_autonomous(Autonomous())`.
+
+See also: [`CTBase.Traits.TimeDependence`](@extref).
+"""
+time_dependence(trait::TimeDependence) = typeof(trait)
 
 """
 $(TYPEDSIGNATURES)

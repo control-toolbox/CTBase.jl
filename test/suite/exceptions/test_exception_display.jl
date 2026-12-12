@@ -289,6 +289,31 @@ function test_exception_display()
             Test.@test contains(output, "check syntax")
         end
 
+        Test.@testset "ParsingError - Issues" begin
+            e = Exceptions.ParsingError(
+                "2 statements are not understood";
+                context="block",
+                issues=[
+                    Exceptions.Issue("unknown name y\nin the dynamics"; context="line 3"),
+                    Exceptions.Issue("missing bound"; suggestion="add it"),
+                ],
+            )
+            output = sprint(showerror, e)
+            lines = split(output, '\n')
+            Test.@test all(l -> isempty(l) || first(l) in "P│└", lines)
+            Test.@test contains(output, "Issues")
+            for text in (
+                "1. unknown name y",
+                "   in the dynamics",
+                "   Context: line 3",
+                "2. missing bound",
+                "   Hint: add it",
+            )
+                Test.@test any(l -> endswith(l, text), lines)
+            end
+            Test.@test !contains(sprint(showerror, Exceptions.ParsingError("a")), "Issues")
+        end
+
         Test.@testset "ExtensionError - Minimal fields" begin
             io = IOBuffer()
             # Test with only required fields

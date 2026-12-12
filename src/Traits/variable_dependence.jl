@@ -56,6 +56,22 @@ See also: [`CTBase.Traits.Fixed`](@extref), [`CTBase.Traits.VariableDependence`]
 """
 struct NonFixed <: VariableDependence end
 
+"""
+Alias of [`CTBase.Traits.Fixed`](@extref), in the words of an optimal control problem: the
+problem has no optimisation variable.
+
+See also: [`CTBase.Traits.WithVariable`](@extref), [`CTBase.Traits.has_variable`](@extref).
+"""
+const NoVariable = Fixed
+
+"""
+Alias of [`CTBase.Traits.NonFixed`](@extref), in the words of an optimal control problem:
+the problem has an optimisation variable.
+
+See also: [`CTBase.Traits.NoVariable`](@extref), [`CTBase.Traits.has_variable`](@extref).
+"""
+const WithVariable = NonFixed
+
 # =============================================================================
 # Check has trait
 # =============================================================================
@@ -109,6 +125,25 @@ function variable_dependence(obj::Any)
         obj, :variable_dependence, "variable-dependence", "Fixed or NonFixed"
     )
 end
+
+"""
+$(TYPEDSIGNATURES)
+
+A variable-dependence value, such as `Fixed()`, has the variable-dependence trait.
+
+See also: [`CTBase.Traits.variable_dependence`](@extref).
+"""
+has_variable_dependence_trait(::VariableDependence) = true
+
+"""
+$(TYPEDSIGNATURES)
+
+Return the type of a variable-dependence value: the predicates of the family thus apply to the values
+themselves, as in `has_variable(NonFixed())`.
+
+See also: [`CTBase.Traits.VariableDependence`](@extref).
+"""
+variable_dependence(trait::VariableDependence) = typeof(trait)
 
 # =============================================================================
 # Trait accessors

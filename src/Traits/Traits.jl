@@ -105,7 +105,7 @@ export StateDynamics, HamiltonianDynamics, AugmentedHamiltonianDynamics
 export InPlace, OutOfPlace
 export WithAD, WithoutAD
 export SupportsVariableCostate, NoVariableCostate
-export VariableDependence, Fixed, NonFixed
+export VariableDependence, Fixed, NonFixed, NoVariable, WithVariable
 export ControlDependence, ControlFree, WithControl
 export AbstractFeedback, OpenLoopFeedback, ClosedLoopFeedback, DynClosedLoopFeedback
 export AbstractConstraintKind,

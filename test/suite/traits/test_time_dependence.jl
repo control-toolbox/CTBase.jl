@@ -42,6 +42,18 @@ function test_time_dependence()
                 Test.@test Traits.NonAutonomous <: Traits.TimeDependence
             end
 
+            Test.@testset "The tags are concrete, and are values too" begin
+                Test.@test isconcretetype(Traits.Autonomous)
+                Test.@test isconcretetype(Traits.NonAutonomous)
+                Test.@test Traits.time_dependence(Traits.Autonomous()) === Traits.Autonomous
+                Test.@test Traits.has_time_dependence_trait(Traits.NonAutonomous())
+                Test.@test Traits.is_autonomous(Traits.Autonomous())
+                Test.@test !Traits.is_autonomous(Traits.NonAutonomous())
+                Test.@test Traits.is_nonautonomous(Traits.NonAutonomous())
+                Test.@test !Traits.is_nonautonomous(Traits.Autonomous())
+                Test.@test Test.@inferred(Traits.is_autonomous(Traits.Autonomous()))
+            end
+
             Test.@testset "All time-dependence traits subtype AbstractTrait" begin
                 Test.@test Traits.TimeDependence <: Traits.AbstractTrait
                 Test.@test Traits.Autonomous <: Traits.AbstractTrait

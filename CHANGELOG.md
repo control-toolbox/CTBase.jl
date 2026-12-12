@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### ✨ New Features
+
+- **`Traits`: time-dependence tags are concrete**: `Autonomous` and `NonAutonomous` were abstract types; they are now empty structs, as the tags of the other families, so that `Autonomous()` is a value. The predicates and accessors of time, variable and control dependence accept such values: `is_autonomous(Autonomous())`, `has_control(WithControl())`.
+- **`Traits.NoVariable` and `Traits.WithVariable`**: aliases of `Fixed` and `NonFixed`, in the words of an optimal control problem.
+- **`Exceptions.Issue`, and `ParsingError` with several problems**: `ParsingError` takes two new optional keywords, `context` and `issues`, a vector of `Issue` (`msg`, `suggestion`, `context`), shown as a numbered list. A parser can thus report every problem at once.
+
+### 🧪 Testing
+
+- Concrete time-dependence tags, trait values, aliases, `Issue`, and the construction and display of a `ParsingError` with issues.
+
+### 📚 Documentation
+
+- Guide pages *Traits* and *Exceptions*.
+
+### ✅ Compatibility
+
+- **No breaking change**: additions, and two abstract types without subtypes made concrete. See [BREAKING.md](BREAKING.md).
+
 ## [0.30.18] - 2026-12-03
 
 ### ✨ New Features

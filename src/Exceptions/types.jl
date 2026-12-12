@@ -199,6 +199,46 @@ end
 """
 $(TYPEDEF)
 
+One problem among several reported by a single exception. It is not an exception itself:
+an exception that gathers problems holds a vector of them, as
+[`CTBase.Exceptions.ParsingError`](@extref) does, so that the user sees everything to fix
+at once.
+
+# Fields
+- `msg::String`: What is wrong.
+- `suggestion::Union{String, Nothing}`: How to fix the problem (optional).
+- `context::Union{String, Nothing}`: Where the problem is (optional).
+
+# Example
+
+```julia-repl
+julia> using CTBase
+
+julia> issue = CTBase.Exceptions.Issue("unknown name y"; context="line 3");
+
+julia> issue.msg
+"unknown name y"
+```
+
+See also: [`CTBase.Exceptions.ParsingError`](@extref)
+"""
+struct Issue
+    msg::String
+    suggestion::Union{String,Nothing}
+    context::Union{String,Nothing}
+
+    function Issue(
+        msg::String;
+        suggestion::Union{String,Nothing}=nothing,
+        context::Union{String,Nothing}=nothing,
+    )
+        return new(msg, suggestion, context)
+    end
+end
+
+"""
+$(TYPEDEF)
+
 Exception thrown during parsing when a syntax error or invalid structure is detected.
 
 Use when the **structure or syntax** of the input is invalid (e.g., DSL grammar
@@ -209,6 +249,8 @@ violation). For semantic errors on a valid-syntax input, prefer
 - `msg::String`: Description of the parsing error.
 - `location::Union{String, Nothing}`: Where in the input the error occurred (optional).
 - `suggestion::Union{String, Nothing}`: How to fix the problem (optional).
+- `context::Union{String, Nothing}`: Where the error occurred (optional).
+- `issues::Vector{Issue}`: Every problem found, when there are several (empty by default).
 
 # Example
 
@@ -229,19 +271,35 @@ throw(CTBase.Exceptions.ParsingError(
 ))
 ```
 
-See also: [`CTBase.Exceptions.IncorrectArgument`](@extref), [`CTBase.Exceptions.AmbiguousDescription`](@extref)
+With several problems, reported together:
+
+```julia
+throw(CTBase.Exceptions.ParsingError(
+    "2 statements are not understood",
+    issues=[
+        CTBase.Exceptions.Issue("unknown name y"; context="line 3"),
+        CTBase.Exceptions.Issue("missing bound"; suggestion="add an upper bound"),
+    ],
+))
+```
+
+See also: [`CTBase.Exceptions.Issue`](@extref), [`CTBase.Exceptions.IncorrectArgument`](@extref), [`CTBase.Exceptions.AmbiguousDescription`](@extref)
 """
 struct ParsingError <: CTException
     msg::String
     location::Union{String,Nothing}
     suggestion::Union{String,Nothing}
+    context::Union{String,Nothing}
+    issues::Vector{Issue}
 
     function ParsingError(
         msg::String;
         location::Union{String,Nothing}=nothing,
         suggestion::Union{String,Nothing}=nothing,
+        context::Union{String,Nothing}=nothing,
+        issues::Vector{Issue}=Issue[],
     )
-        return new(msg, location, suggestion)
+        return new(msg, location, suggestion, context, issues)
     end
 end
 
