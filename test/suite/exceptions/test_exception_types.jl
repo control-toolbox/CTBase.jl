@@ -184,6 +184,16 @@ function test_exception_types()
             )
             Test.@test e.context == "block"
             Test.@test only(e.issues) === issue
+
+            # Equal field by field, with or without issues
+            same = Exceptions.ParsingError(
+                "1 statement is not understood"; context="block", issues=[issue]
+            )
+            Test.@test e == same
+            Test.@test hash(e) == hash(same)
+            Test.@test e != Exceptions.ParsingError("1 statement is not understood")
+            Test.@test Exceptions.ParsingError("a") == Exceptions.ParsingError("a")
+            Test.@test length(unique([e, same])) == 1
         end
 
         Test.@testset "AmbiguousDescription - Construction" begin

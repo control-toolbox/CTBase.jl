@@ -5,7 +5,7 @@ This document outlines all breaking changes introduced in CTBase v0.18.0-beta co
 ## Non-breaking note (Unreleased)
 
 - **Time-dependence tags**: `Traits.Autonomous` and `Traits.NonAutonomous` are concrete empty structs instead of abstract types. **No breaking change** for their use as type parameters, as trait values returned by `time_dependence`, or in comparisons and dispatch on `Type{Autonomous}`. Only code that declares a subtype of them, or tests that they are abstract, is affected; no package of the ecosystem does.
-- **New exports**: `Traits.NoVariable`, `Traits.WithVariable` and `Exceptions.Issue`. A module that does `using CTBase.Traits` and defines one of these names itself keeps its own definition.
+- **New exports**: `Traits.NoVariable`, `Traits.WithVariable` and `Exceptions.Issue`. A module that does `using CTBase.Traits` and defines one of these names itself keeps its own definition. OptimalControlModels 0.1 exports other types under these names, as it already does for `Autonomous` or `ParsingError`: code that loads it and `CTBase.Traits` or `CTBase.Exceptions` with a bare `using` must qualify them.
 - **`Exceptions.ParsingError`** has two more fields, `context` and `issues`, both optional keywords of its constructor; the display is unchanged when they are not given. No migration required.
 
 ## Non-breaking note (0.30.18)

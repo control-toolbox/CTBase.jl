@@ -303,6 +303,18 @@ struct ParsingError <: CTException
     end
 end
 
+# Compared field by field: `issues` is a vector, which the default `==` compares by identity.
+function Base.:(==)(a::ParsingError, b::ParsingError)
+    return all(f -> getfield(a, f) == getfield(b, f), fieldnames(ParsingError))
+end
+function Base.hash(e::ParsingError, h::UInt)
+    return foldl(
+        (acc, f) -> hash(getfield(e, f), acc),
+        fieldnames(ParsingError);
+        init=hash(ParsingError, h),
+    )
+end
+
 """
 $(TYPEDEF)
 
