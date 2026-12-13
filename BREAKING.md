@@ -2,6 +2,10 @@
 
 This document outlines all breaking changes introduced in CTBase v0.18.0-beta compared to v0.17.4. Use this guide to migrate your code and understand the impact of these changes.
 
+## Non-breaking note (0.30.20)
+
+- **Stable release of 0.30.19-beta**: the same changes, with no other. **No breaking change** since 0.30.18; see the note of 0.30.19-beta below. No migration required.
+
 ## Non-breaking note (0.30.19-beta)
 
 - **Time-dependence tags**: `Traits.Autonomous` and `Traits.NonAutonomous` are concrete empty structs instead of abstract types. **No breaking change** for their use as type parameters, as trait values returned by `time_dependence`, or in comparisons and dispatch on `Type{Autonomous}`. Only code that declares a subtype of them, or tests that they are abstract, is affected; no package of the ecosystem does.
