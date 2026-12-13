@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.30.20] - 2026-12-13
+
+First stable release since 0.30.18: the content of 0.30.19-beta, unchanged. See the entry of 0.30.19-beta below for the details.
+
+### ✨ New Features
+
+- **`Traits`: time-dependence tags are concrete** ([#691](https://github.com/control-toolbox/CTBase.jl/pull/691)): `Autonomous` and `NonAutonomous` are empty structs, and the predicates and accessors of time, variable and control dependence accept trait values.
+- **`Traits.NoVariable` and `Traits.WithVariable`** ([#691](https://github.com/control-toolbox/CTBase.jl/pull/691)): aliases of `Fixed` and `NonFixed`.
+- **`Exceptions.Issue`, and `ParsingError` with several problems** ([#691](https://github.com/control-toolbox/CTBase.jl/pull/691)): the optional keywords `context` and `issues` of `ParsingError`.
+
+### 📚 Documentation
+
+- Guide pages *Traits* and *Exceptions* ([#691](https://github.com/control-toolbox/CTBase.jl/pull/691)); the DeepWiki badge is served by shields.io ([#690](https://github.com/control-toolbox/CTBase.jl/pull/690)).
+
+### ✅ Compatibility
+
+- **No breaking change** since 0.30.18: additions, and two abstract types without subtypes made concrete. See [BREAKING.md](BREAKING.md).
+
 ## [0.30.19-beta] - 2026-12-12
 
 ### ✨ New Features
