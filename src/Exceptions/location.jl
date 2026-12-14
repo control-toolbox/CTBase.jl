@@ -66,10 +66,11 @@ end
             if linetable === nothing || pc <= 0 || line < 0
                 func = Base.IRShow.normalize_method_name(def)::Symbol
                 file = Base.IRShow.debuginfo_file1(info)::Symbol
+                inlined = !isempty(frames) # as Base: every scope but the first
                 push!(
                     frames,
                     StackTraces.StackFrame(
-                        func, file, max(line, 0), nothing, false, false, UInt64(0)
+                        func, file, max(line, 0), nothing, false, inlined, UInt64(0)
                     ),
                 )
             else
