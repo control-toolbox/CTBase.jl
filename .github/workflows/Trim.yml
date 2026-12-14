@@ -6,7 +6,8 @@ name: Trim
 # Red when it does not, and not required for a merge: JuliaC and the trimming are
 # experimental, and a new Julia needs the bound of src/Exceptions/location.jl to be raised.
 # Not on a release PR, which changes no code: `release.jl` refuses to merge it when any job
-# failed on its head commit.
+# failed on its head commit. A run by hand is green even when the job is red, for the same
+# reason: a release waits for all the runs on the commit of main it starts from.
 
 on:
   pull_request:
@@ -26,7 +27,8 @@ permissions:
 
 jobs:
   trim:
-    if: ${{ !startsWith(github.head_ref, 'release/') }}
+    if: ${{ !startsWith(github.head_ref || github.ref_name, 'release/') }}
+    continue-on-error: ${{ github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
