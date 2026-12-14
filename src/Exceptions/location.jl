@@ -1,10 +1,10 @@
 # The location shown on the first line of the display of an exception.
 #
 # A program compiled with `juliac --trim` must be able to reach everything `showerror`
-# calls, whether it runs it or not. `Base.stacktrace` cannot be compiled that way since
-# Julia 1.12, only because of the frames of interpreted code (`Base.InterpreterIP`): what it
-# reads in them has no known type. Compiled frames are looked up by Base; interpreted ones
-# are looked up here, with the same result and with known types.
+# calls, whether it runs it or not. `Base.stacktrace` cannot be compiled that way, because of
+# the frames of interpreted code (`Base.InterpreterIP`): what it reads in them has no known
+# type. They are looked up here instead, with known types and the same result. The frames of
+# compiled code are looked up by Base since Julia 1.13, and here on Julia 1.12.
 
 """
 $(TYPEDSIGNATURES)
@@ -131,6 +131,42 @@ end
     """
     $(TYPEDSIGNATURES)
 
+    Frames of compiled code, innermost first: `StackTraces.lookup(ip)`, or on Julia 1.12,
+    where `juliac --trim` cannot compile it, its counterpart with known types.
+
+    # Arguments
+    - `ip::Ptr{Cvoid}`: An element of a backtrace.
+
+    # Returns
+    - `Vector{StackTraces.StackFrame}`: At least one frame.
+    """
+    function _compiled_frames(ip::Ptr{Cvoid})
+        @static if VERSION >= v"1.13-"
+            return StackTraces.lookup(ip)
+        else
+            infos = ccall(
+                :jl_lookup_code_address, Any, (Ptr{Cvoid}, Cint), ip, false
+            )::JuliaCore.SimpleVector
+            isempty(infos) && return [StackTraces.UNKNOWN]
+            frames = StackTraces.StackFrame[]
+            for i in 1:length(infos)
+                info = infos[i]::JuliaCore.SimpleVector
+                func, file, line = info[1]::Symbol, info[2]::Symbol, info[3]::Int
+                from_c, inlined = info[5]::Bool, info[6]::Bool
+                push!(
+                    frames,
+                    StackTraces.StackFrame(
+                        func, file, line, nothing, from_c, inlined, UInt64(ip)
+                    ),
+                )
+            end
+            return frames
+        end
+    end
+
+    """
+    $(TYPEDSIGNATURES)
+
     Stack trace of the exception being handled, without the C frames, as
     `stacktrace(catch_backtrace())`; empty when no exception is being handled.
 
@@ -140,8 +176,11 @@ end
     function _caught_stacktrace()
         frames = StackTraces.StackFrame[]
         for ip in catch_backtrace()
-            found =
-                ip isa Base.InterpreterIP ? _interpreted_frames(ip) : StackTraces.lookup(ip)
+            found = if ip isa Base.InterpreterIP
+                _interpreted_frames(ip)
+            else
+                _compiled_frames(ip)
+            end
             for frame in found
                 frame.from_c || push!(frames, frame)
             end
