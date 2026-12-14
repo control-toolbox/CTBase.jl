@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.30.22] - 2026-12-14
+
 ### 🛠 Enhancements
 
 - **`Exceptions` and `Traits`: two more paths compile with `juliac --trim=safe`**, on Julia 1.13 ([#701](https://github.com/control-toolbox/CTBase.jl/pull/701)), after the display of the exceptions ([#698](https://github.com/control-toolbox/CTBase.jl/pull/698)):
