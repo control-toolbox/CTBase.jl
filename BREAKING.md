@@ -2,6 +2,10 @@
 
 This document outlines all breaking changes introduced in CTBase v0.18.0-beta compared to v0.17.4. Use this guide to migrate your code and understand the impact of these changes.
 
+## Non-breaking note (Unreleased)
+
+- **CI job for `juliac --trim=safe`**: a program in `test/trim` is compiled on the pull requests that change the sources. **No breaking change**: tests and CI only. No migration required.
+
 ## Non-breaking note (0.30.22)
 
 - **`Issue` and error path of the traits** ([#701](https://github.com/control-toolbox/CTBase.jl/pull/701)): both compile with `juliac --trim=safe`. **No breaking change**: the texts under `julia` are the same. No migration required.

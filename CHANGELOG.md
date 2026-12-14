@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### 🧪 Testing
+
+- **A CI job checks that CTBase compiles with `juliac --trim=safe`**: the workflow `Trim` compiles one program (`test/trim/consumer.jl`) on the current release of Julia, fails if a call is refused, and compares its output with the one of `julia`. It covers the display of the seven exceptions and of an `Issue`, the traits, and the errors of a missing trait.
+
+### ✅ Compatibility
+
+- **No breaking changes**: tests and CI only. See [BREAKING.md](BREAKING.md).
+
 ## [0.30.22] - 2026-12-14
 
 ### 🛠 Enhancements
