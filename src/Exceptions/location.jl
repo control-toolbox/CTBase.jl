@@ -5,6 +5,11 @@
 # the frames of interpreted code (`Base.InterpreterIP`): what it reads in them has no known
 # type. They are looked up here instead, with known types and the same result. The frames of
 # compiled code are looked up by Base since Julia 1.13, and here on Julia 1.12.
+#
+# This reads internals of Julia, which a new version may change. It is therefore used only on
+# the versions it was tested on; on any other one, the stack trace is that of Base, and only
+# `juliac --trim` is lost. To raise the bound: run the tests of the display on the new
+# version, and compile a program that prints an exception.
 
 """
 $(TYPEDSIGNATURES)
@@ -33,7 +38,7 @@ function _extract_user_frames(st::Vector)
     return user_frames
 end
 
-@static if VERSION >= v"1.12"
+@static if v"1.12" <= VERSION < v"1.14-"
     # In this module, `Core` is `CTBase.Core`.
     const JuliaCore = Base.Core
 
