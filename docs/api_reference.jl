@@ -122,6 +122,7 @@ function generate_api_reference(src_dir::String)
             files=src(
                 joinpath("Exceptions", "Exceptions.jl"),
                 joinpath("Exceptions", "types.jl"),
+                joinpath("Exceptions", "location.jl"),
                 joinpath("Exceptions", "display.jl"),
             ),
         ),

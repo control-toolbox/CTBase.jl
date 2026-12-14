@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### 🛠 Enhancements
+
+- **`Exceptions`: the display compiles with `juliac --trim=safe`** ([#696](https://github.com/control-toolbox/CTBase.jl/issues/696), [#698](https://github.com/control-toolbox/CTBase.jl/pull/698)): a compiled program that catches one of the seven exceptions can print it with `showerror`, with or without colour, and with `sprint(showerror, e)`. The fields to display have a concrete type, and the frames of interpreted code, which `stacktrace` cannot read in a compiled program, are looked up by CTBase, on Julia 1.13. Under `julia` the display is unchanged, location included; a compiled program prints the same text without the location.
+
+### 🧪 Testing
+
+- Exact text of the display of every exception, type of its fields, text of the symbols, and stack trace compared with the one of Julia, interpreted code included.
+
+### 📚 Documentation
+
+- Guide page *Exceptions*: the exceptions in a compiled program.
+
+### ✅ Compatibility
+
+- **No breaking changes**: no public name, field, constructor or displayed text changes. See [BREAKING.md](BREAKING.md).
+
 ## [0.30.20] - 2026-12-13
 
 First stable release since 0.30.18: the content of 0.30.19-beta, unchanged. See the entry of 0.30.19-beta below for the details.

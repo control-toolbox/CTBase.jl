@@ -1,28 +1,81 @@
 """
-    extract_user_frames(st::Vector)
+A field of the display of an exception: its label, its text (one element per line) and its
+colour (`:yellow` for warnings, `:green` for expected values and hints, `:default`
+otherwise). The type is concrete, so that a program compiled with `juliac --trim` can
+display an exception.
+"""
+const _Field = Tuple{String,Vector{String},Symbol}
 
-Extract stacktrace frames that are relevant to user code.
-Filters out Julia stdlib.
+"""
+$(TYPEDSIGNATURES)
+
+Text of the value of a field, one element per line.
 
 # Arguments
-- `st::Vector`: Stacktrace from `stacktrace(catch_backtrace())`
+- `value`: The value of the field.
 
 # Returns
-- `Vector`: Filtered stacktrace frames
+- `Vector{String}`: The lines of its text, at least one.
 """
-function _extract_user_frames(st::Vector)
-    user_frames = filter(st) do frame
-        file_str = string(frame.file)
-        # Keep frames that are NOT from Julia stdlib or exception display internals
-        return !contains(file_str, ".julia/") &&
-               !contains(file_str, "juliaup/") &&
-               !contains(file_str, "/macros.jl") &&
-               !contains(file_str, "/exception") &&
-               !contains(file_str, "display.jl") &&
-               !contains(file_str, "Base.jl") &&
-               !contains(file_str, "boot.jl")
+_lines(value) = String.(split(string(value), '\n'))
+
+"""
+$(TYPEDSIGNATURES)
+
+Text of a symbol as Julia shows it (`:a`, `:(==)`, `Symbol("a b")`), written without
+`repr`, which `juliac --trim` cannot compile for a symbol.
+
+# Arguments
+- `s::Symbol`: The symbol.
+
+# Returns
+- `String`: The same text as `repr(s)`.
+"""
+function _symbol_text(s::Symbol)
+    name = String(s)
+    name in (":", "::", ":=", "=", "==", "===", "=>") && return ":(" * name * ")"
+    if Base.isidentifier(s) || (Base.isoperator(s) && !startswith(name, '\''))
+        return ":" * name
     end
-    return user_frames
+    return "Symbol(" * repr(name) * ")"
+end
+
+"""
+$(TYPEDSIGNATURES)
+
+Text of a description as Julia shows a tuple of symbols: `(:a, :b)`, `(:a,)`, `()`.
+
+# Arguments
+- `description::Tuple{Vararg{Symbol}}`: The description.
+
+# Returns
+- `String`: The same text as `string(description)`.
+"""
+function _description_text(@nospecialize(description::Tuple{Vararg{Symbol}}))
+    texts = String[]
+    for i in 1:nfields(description)
+        push!(texts, _symbol_text(getfield(description, i)::Symbol))
+    end
+    return "(" * join(texts, ", ") * (length(texts) == 1 ? ",)" : ")")
+end
+
+"""
+$(TYPEDSIGNATURES)
+
+Names of symbols, separated by commas.
+
+# Arguments
+- `symbols::Tuple{Vararg{Symbol}}`: The symbols.
+
+# Returns
+- `String`: The names, as in `"Plots, Makie"`.
+"""
+function _join_symbols(@nospecialize(symbols::Tuple{Vararg{Symbol}}))
+    names = String[]
+    for i in 1:nfields(symbols)
+        push!(names, String(getfield(symbols, i)::Symbol))
+    end
+    return join(names, ", ")
 end
 
 """
@@ -54,63 +107,63 @@ end
 """
 $(TYPEDSIGNATURES)
 
-Build primary field `(label, value, color)` tuples for `IncorrectArgument` display.
+Build primary field `(label, lines, color)` tuples for `IncorrectArgument` display.
 
 # Arguments
 - `e::IncorrectArgument`: The exception instance.
 
 # Returns
-- `Vector{Tuple{String, Any, Symbol}}`: Vector of `(label, value, color)` tuples.
+- `Vector{CTBase.Exceptions._Field}`: Vector of `(label, lines, color)` tuples.
   Colors are `:yellow` for warnings, `:green` for expected values, `:default` otherwise.
 
 # Notes
 - Only includes fields that are not `nothing`.
 """
 function _build_primary_pairs(e::IncorrectArgument)
-    pairs = []
-    !isnothing(e.got) && push!(pairs, ("Got", string(e.got), :yellow))
-    !isnothing(e.expected) && push!(pairs, ("Expected", string(e.expected), :green))
+    pairs = _Field[]
+    !isnothing(e.got) && push!(pairs, ("Got", _lines(e.got), :yellow))
+    !isnothing(e.expected) && push!(pairs, ("Expected", _lines(e.expected), :green))
     return pairs
 end
 
 """
 $(TYPEDSIGNATURES)
 
-Build primary field `(label, value, color)` tuples for `PreconditionError` display.
+Build primary field `(label, lines, color)` tuples for `PreconditionError` display.
 
 # Arguments
 - `e::PreconditionError`: The exception instance.
 
 # Returns
-- `Vector{Tuple{String, Any, Symbol}}`: Vector of `(label, value, color)` tuples.
+- `Vector{CTBase.Exceptions._Field}`: Vector of `(label, lines, color)` tuples.
 
 # Notes
 - Only includes fields that are not `nothing`.
 """
 function _build_primary_pairs(e::PreconditionError)
-    pairs = []
-    !isnothing(e.reason) && push!(pairs, ("Reason", string(e.reason), :default))
+    pairs = _Field[]
+    !isnothing(e.reason) && push!(pairs, ("Reason", _lines(e.reason), :default))
     return pairs
 end
 
 """
 $(TYPEDSIGNATURES)
 
-Build primary field `(label, value, color)` tuples for `NotImplemented` display.
+Build primary field `(label, lines, color)` tuples for `NotImplemented` display.
 
 # Arguments
 - `e::NotImplemented`: The exception instance.
 
 # Returns
-- `Vector{Tuple{String, Any, Symbol}}`: Vector of `(label, value, color)` tuples.
+- `Vector{CTBase.Exceptions._Field}`: Vector of `(label, lines, color)` tuples.
 
 # Notes
 - Only includes fields that are not `nothing`.
 """
 function _build_primary_pairs(e::NotImplemented)
-    pairs = []
+    pairs = _Field[]
     !isnothing(e.required_method) &&
-        push!(pairs, ("Method", string(e.required_method), :default))
+        push!(pairs, ("Method", _lines(e.required_method), :default))
     return pairs
 end
 
@@ -144,20 +197,20 @@ end
 """
 $(TYPEDSIGNATURES)
 
-Build primary field `(label, value, color)` tuples for `ParsingError` display.
+Build primary field `(label, lines, color)` tuples for `ParsingError` display.
 
 # Arguments
 - `e::ParsingError`: The exception instance.
 
 # Returns
-- `Vector{Tuple{String, Any, Symbol}}`: Vector of `(label, value, color)` tuples.
+- `Vector{CTBase.Exceptions._Field}`: Vector of `(label, lines, color)` tuples.
 
 # Notes
 - Only includes fields that are not `nothing`.
 """
 function _build_primary_pairs(e::ParsingError)
-    pairs = []
-    !isnothing(e.location) && push!(pairs, ("Location", string(e.location), :default))
+    pairs = _Field[]
+    !isnothing(e.location) && push!(pairs, ("Location", _lines(e.location), :default))
     isempty(e.issues) || push!(pairs, ("Issues", _issue_lines(e.issues), :default))
     return pairs
 end
@@ -165,25 +218,26 @@ end
 """
 $(TYPEDSIGNATURES)
 
-Build primary field `(label, value, color)` tuples for `AmbiguousDescription` display.
+Build primary field `(label, lines, color)` tuples for `AmbiguousDescription` display.
 
 # Arguments
 - `e::AmbiguousDescription`: The exception instance.
 
 # Returns
-- `Vector{Tuple{String, Any, Symbol}}`: Vector of `(label, value, color)` tuples.
+- `Vector{CTBase.Exceptions._Field}`: Vector of `(label, lines, color)` tuples.
 
 # Notes
-- The `candidates` field is passed as a `Vector{String}` for multi-line rendering.
+- The `candidates` field gives one line per candidate.
 - Only includes fields that are not `nothing` or empty.
 """
 function _build_primary_pairs(e::AmbiguousDescription)
-    pairs = []
+    pairs = _Field[]
     !isnothing(e.diagnostic) &&
-        push!(pairs, ("Diagnostic", _format_diagnostic(e.diagnostic), :yellow))
-    push!(pairs, ("Requested", string(e.description), :default))
-    if !isnothing(e.candidates) && !isempty(e.candidates)
-        push!(pairs, ("Available", e.candidates, :default))
+        push!(pairs, ("Diagnostic", _lines(_format_diagnostic(e.diagnostic)), :yellow))
+    push!(pairs, ("Requested", [_description_text(e.description)], :default))
+    candidates = e.candidates
+    if !isnothing(candidates) && !isempty(candidates)
+        push!(pairs, ("Available", candidates, :default))
     end
     return pairs
 end
@@ -191,52 +245,51 @@ end
 """
 $(TYPEDSIGNATURES)
 
-Build primary field `(label, value, color)` tuples for `ExtensionError` display.
+Build primary field `(label, lines, color)` tuples for `ExtensionError` display.
 
 # Arguments
 - `e::ExtensionError`: The exception instance.
 
 # Returns
-- `Vector{Tuple{String, Any, Symbol}}`: Single tuple with the missing dependencies.
+- `Vector{CTBase.Exceptions._Field}`: Single tuple with the missing dependencies.
 
 # Notes
 - Always includes the `Missing` field with joined `weakdeps`.
 """
 function _build_primary_pairs(e::ExtensionError)
-    dep_str = join(string.(e.weakdeps), ", ")
-    return [("Missing", dep_str, :yellow)]
+    return _Field[("Missing", _lines(_join_symbols(e.weakdeps)), :yellow)]
 end
 
 """
 $(TYPEDSIGNATURES)
 
-Build primary field `(label, value, color)` tuples for `SolverFailure` display.
+Build primary field `(label, lines, color)` tuples for `SolverFailure` display.
 
 # Arguments
 - `e::SolverFailure`: The exception instance.
 
 # Returns
-- `Vector{Tuple{String, Any, Symbol}}`: Vector of `(label, value, color)` tuples.
+- `Vector{CTBase.Exceptions._Field}`: Vector of `(label, lines, color)` tuples.
 
 # Notes
 - Only includes fields that are not `nothing`.
 """
 function _build_primary_pairs(e::SolverFailure)
-    pairs = []
-    !isnothing(e.retcode) && push!(pairs, ("Retcode", string(e.retcode), :yellow))
+    pairs = _Field[]
+    !isnothing(e.retcode) && push!(pairs, ("Retcode", _lines(e.retcode), :yellow))
     return pairs
 end
 
 """
 $(TYPEDSIGNATURES)
 
-Build secondary field `(label, value, color)` tuples for generic `CTException` display.
+Build secondary field `(label, lines, color)` tuples for generic `CTException` display.
 
 # Arguments
 - `e::CTException`: The exception instance.
 
 # Returns
-- `Vector{Tuple{String, Any, Symbol}}`: Vector of `(label, value, color)` tuples for
+- `Vector{CTBase.Exceptions._Field}`: Vector of `(label, lines, color)` tuples for
   `Context` and `Hint` (from `suggestion`) fields.
 
 # Notes
@@ -244,26 +297,26 @@ Build secondary field `(label, value, color)` tuples for generic `CTException` d
 - `Hint` is colored green for visibility.
 """
 function _build_secondary_pairs(e::CTException)
-    pairs = []
+    pairs = _Field[]
     hasfield(typeof(e), :context) &&
         !isnothing(e.context) &&
-        push!(pairs, ("Context", e.context, :default))
+        push!(pairs, ("Context", _lines(e.context), :default))
     hasfield(typeof(e), :suggestion) &&
         !isnothing(e.suggestion) &&
-        push!(pairs, ("Hint", e.suggestion, :green))
+        push!(pairs, ("Hint", _lines(e.suggestion), :green))
     return pairs
 end
 
 """
 $(TYPEDSIGNATURES)
 
-Build secondary field `(label, value, color)` tuples for `ExtensionError` display.
+Build secondary field `(label, lines, color)` tuples for `ExtensionError` display.
 
 # Arguments
 - `e::ExtensionError`: The exception instance.
 
 # Returns
-- `Vector{Tuple{String, Any, Symbol}}`: Vector of `(label, value, color)` tuples.
+- `Vector{CTBase.Exceptions._Field}`: Vector of `(label, lines, color)` tuples.
   The `Hint` is dynamically generated from `weakdeps`.
 
 # Notes
@@ -271,10 +324,9 @@ Build secondary field `(label, value, color)` tuples for `ExtensionError` displa
 - This override is necessary because `ExtensionError` does not have a `suggestion` field.
 """
 function _build_secondary_pairs(e::ExtensionError)
-    pairs = []
-    !isnothing(e.context) && push!(pairs, ("Context", e.context, :default))
-    hint = string("Run: using ", join(string.(e.weakdeps), ", "))
-    push!(pairs, ("Hint", hint, :green))
+    pairs = _Field[]
+    !isnothing(e.context) && push!(pairs, ("Context", _lines(e.context), :default))
+    push!(pairs, ("Hint", _lines("Run: using " * _join_symbols(e.weakdeps)), :green))
     return pairs
 end
 
@@ -285,41 +337,23 @@ Print a pipe-formatted field with dynamic label alignment.
 
 # Arguments
 - `io::IO`: Output stream.
-- `label::String`: The field label.
-- `value`: The field value (can be a `Vector` for multi-line rendering).
+- `field::CTBase.Exceptions._Field`: The label, the lines and the colour of the field.
 - `max_len::Int`: The maximum label length for alignment.
-- `color::Symbol`: The color symbol (`:yellow`, `:green`, or `:default`).
 
 # Notes
-- For `Vector` values, the first line includes the label, subsequent lines are indented.
+- The first line includes the label, subsequent lines are indented.
 - The pipe character `│` is dimmed for visual hierarchy.
 """
-function _print_pipe_field(io, label::String, value, max_len::Int, color::Symbol)
-    if value isa Vector
-        # Multi-line case: AmbiguousDescription.candidates, ParsingError.issues
-        for (i, v) in enumerate(value)
-            if i == 1
-                print(
-                    io, Core._dim("│", io), "  ", Core._bold(rpad(label, max_len), io), "  "
-                )
-                _print_colored(io, string(v), color)
-                println(io)
-            else
-                println(io, Core._dim("│", io), "  ", " "^max_len, "  ", string(v))
-            end
-        end
-    else
-        # String value — split on newlines so continuation lines keep the │ prefix
-        lines = split(string(value), '\n')
-        print(io, Core._dim("│", io), "  ", Core._bold(rpad(label, max_len), io), "  ")
-        _print_colored(io, lines[1], color)
+function _print_pipe_field(io::IO, field::_Field, max_len::Int)
+    label, lines, color = field
+    for (i, line) in enumerate(lines)
+        # continuation lines keep the │ prefix
+        start = i == 1 ? Core._bold(rpad(label, max_len), io) : " "^max_len
+        print(io, Core._dim("│", io), "  ", start, "  ")
+        _print_colored(io, line, color)
         println(io)
-        for line in lines[2:end]
-            print(io, Core._dim("│", io), "  ", " "^max_len, "  ")
-            _print_colored(io, line, color)
-            println(io)
-        end
     end
+    return nothing
 end
 
 """
@@ -346,31 +380,40 @@ function _print_colored(io, text, color::Symbol)
 end
 
 """
-    format_user_friendly_error(io::IO, e::CTException)
+$(TYPEDSIGNATURES)
 
-Display an error in a user-friendly format with clear sections and user code location.
+Print the first line of the display of an exception: its type and, when it is being
+handled, where it was thrown (`TypeName → func, file:line`).
 
 # Arguments
-- `io::IO`: Output stream
-- `e::CTException`: The exception to display
+- `io::IO`: Output stream.
+- `e::CTException`: The exception to display.
 """
-function _format_user_friendly_error(io::IO, e::CTException)
-    # Line 1: TypeName → func  file:line
-    user_frames = _extract_user_frames(stacktrace(catch_backtrace()))
-    frame = isempty(user_frames) ? nothing : user_frames[1]
-
-    type_name = string(nameof(typeof(e)))
-    print(io, Core._red(type_name, io))
-
-    if !isnothing(frame)
+function _print_header(io::IO, e::CTException)
+    print(io, Core._red(string(nameof(typeof(e))), io))
+    user_frames = _extract_user_frames(_caught_stacktrace())
+    if !isempty(user_frames)
+        frame = user_frames[1]
         func_name = string(frame.func)
         file_name = basename(string(frame.file))
-        line_num = frame.line
         print(io, " ", Core._dim("→", io), " ", Core._bold(func_name, io), ", ")
-        print(io, Core._yellow("$(file_name):$(line_num)", io))
+        print(io, Core._yellow("$(file_name):$(frame.line)", io))
     end
     println(io)
+    return nothing
+end
 
+"""
+$(TYPEDSIGNATURES)
+
+Print the body of the display of an exception: its message and its fields. It does not look
+up the stack trace.
+
+# Arguments
+- `io::IO`: Output stream.
+- `e::CTException`: The exception to display.
+"""
+function _print_body(io::IO, e::CTException)
     # Blank pipe separator
     println(io, Core._dim("│", io))
 
@@ -379,21 +422,22 @@ function _format_user_friendly_error(io::IO, e::CTException)
         println(io, Core._dim("│", io), "  ", Core._bold(line, io))
     end
 
-    # Build field pairs
     primary_pairs = _build_primary_pairs(e)
     secondary_pairs = _build_secondary_pairs(e)
-    all_pairs = vcat(primary_pairs, secondary_pairs)
 
-    if !isempty(all_pairs)
+    if !isempty(primary_pairs) || !isempty(secondary_pairs)
         # Global max_len for alignment
-        max_len = maximum(length(p[1]) for p in all_pairs)
+        max_len = 0
+        for pairs in (primary_pairs, secondary_pairs), field in pairs
+            max_len = max(max_len, length(field[1]))
+        end
 
         # Blank pipe separator
         println(io, Core._dim("│", io))
 
         # Primary fields
-        for p in primary_pairs
-            _print_pipe_field(io, p[1], p[2], max_len, p[3])
+        for field in primary_pairs
+            _print_pipe_field(io, field, max_len)
         end
 
         # Separator between primary and secondary
@@ -402,13 +446,27 @@ function _format_user_friendly_error(io::IO, e::CTException)
         end
 
         # Secondary fields
-        for p in secondary_pairs
-            _print_pipe_field(io, p[1], p[2], max_len, p[3])
+        for field in secondary_pairs
+            _print_pipe_field(io, field, max_len)
         end
     end
 
     # Closing visual
     return println(io, Core._dim("└─", io))
+end
+
+"""
+$(TYPEDSIGNATURES)
+
+Display an error in a user-friendly format with clear sections and user code location.
+
+# Arguments
+- `io::IO`: Output stream
+- `e::CTException`: The exception to display
+"""
+function _format_user_friendly_error(io::IO, e::CTException)
+    _print_header(io, e)
+    return _print_body(io, e)
 end
 
 """
