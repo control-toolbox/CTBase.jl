@@ -424,6 +424,23 @@ PreconditionError → configure!,  MyModule.jl:42
 
 This makes debugging faster by providing all the information needed to understand and fix the problem.
 
+### In a compiled program
+
+The display can be compiled with `juliac --trim=safe`. A compiled program must catch the exception, and find its type by `isa` before it calls `showerror`, since a call on a value of unknown type cannot be compiled:
+
+```julia
+function report(@nospecialize(e))
+    if e isa CTBase.Exceptions.IncorrectArgument
+        showerror(Core.stdout, e)
+    elseif e isa CTBase.Exceptions.PreconditionError
+        showerror(Core.stdout, e)
+    end
+    return nothing
+end
+```
+
+The text is the same as under `julia`, without the location on line 1.
+
 ## Best Practices
 
 - **Choose the right exception type**: Use the decision table above

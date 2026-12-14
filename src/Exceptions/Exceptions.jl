@@ -32,6 +32,7 @@ throw(CTBase.Exceptions.IncorrectArgument(
 The Exceptions module is organized into thematic files:
 
 - **types.jl**: Exception type definitions
+- **location.jl**: Where the exception being displayed was thrown
 - **display.jl**: Custom display functions for user-friendly error messages
 """
 module Exceptions
@@ -41,6 +42,9 @@ using ..Core: Core
 
 # Type definitions
 include("types.jl")
+
+# Location of an exception
+include("location.jl")
 
 # Display functions
 include("display.jl")
