@@ -1,0 +1,26 @@
+# The request of the release of CTBase v0.30.21, for the release workflow of CTActions.
+# Written by `release.jl facts`, completed by the agent after the human's validation, checked
+# by `release.jl request` and again by the workflow. The proposal is in .releases/v0.30.21.md.
+
+[release]
+package = "CTBase"
+version = "0.30.21"
+kind = "stable"
+mode = "supervised"            # supervised or autonomous: the human's choice
+requested_by = "jbcaillau"    # the GitHub login of the person who validated the proposal
+reference = "0.30.20"
+base = "102ca0af3d7937c3099ad6c4e94cce6ca909985c"
+
+[versions]
+ct_agents = "v0.5.0"
+ct_conventions = "v0.15.0"
+ctactions = "ff765de"
+
+[facts]
+expected_version = "0.30.21"
+breaking = false
+feature = false
+rel4 = true
+rel7 = 5
+jump = "none"
+labels = ["run breakage", "run ci github-runner", "run documentation", "documentation push preview"]
