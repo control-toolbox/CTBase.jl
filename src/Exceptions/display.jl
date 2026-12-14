@@ -532,3 +532,22 @@ Custom error display for SolverFailure.
 function Base.showerror(io::IO, e::SolverFailure)
     return _format_user_friendly_error(io, e)
 end
+
+"""
+    Base.show(io::IO, issue::Issue)
+
+Show an issue as Julia does by default, as a call of its constructor with the values of its
+fields. Written out because `juliac --trim` cannot compile the default method.
+"""
+function Base.show(io::IO, issue::Issue)
+    from = get(io, :module, Main)
+    visible = from isa Module && Base.isvisible(:Issue, @__MODULE__, from)
+    print(io, visible ? "Issue(" : "CTBase.Exceptions.Issue(")
+    show(io, issue.msg)
+    for text in (issue.suggestion, issue.context)
+        print(io, ", ")
+        text === nothing ? print(io, "nothing") : show(io, text)
+    end
+    print(io, ")")
+    return nothing
+end

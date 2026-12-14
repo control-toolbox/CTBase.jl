@@ -1,4 +1,5 @@
-# The location shown on the first line of the display of an exception.
+# The stack traces CTBase reads: for the location shown on the first line of the display of an
+# exception, and for the name of the caller in the messages of `CTBase.Traits`.
 #
 # A program compiled with `juliac --trim` must be able to reach everything `showerror`
 # calls, whether it runs it or not. `Base.stacktrace` cannot be compiled that way, because of
@@ -137,15 +138,18 @@ end
     """
     $(TYPEDSIGNATURES)
 
-    Stack trace of the exception being handled, without the C frames, as
-    `stacktrace(catch_backtrace())`; empty when no exception is being handled.
+    Stack trace of a backtrace, without the C frames: the counterpart of
+    `stacktrace(trace)` that `juliac --trim` can compile.
+
+    # Arguments
+    - `trace::Vector`: A backtrace, as `backtrace()` and `catch_backtrace()` return it.
 
     # Returns
     - `Vector{StackTraces.StackFrame}`: The frames, innermost first.
     """
-    function _caught_stacktrace()
+    function _stacktrace(trace::Vector)
         frames = StackTraces.StackFrame[]
-        for ip in catch_backtrace()
+        for ip in trace
             found = if ip isa Base.InterpreterIP
                 _interpreted_frames(ip)
             else
@@ -161,11 +165,24 @@ else
     """
     $(TYPEDSIGNATURES)
 
-    Stack trace of the exception being handled, without the C frames; empty when no
-    exception is being handled.
+    Stack trace of a backtrace, without the C frames.
+
+    # Arguments
+    - `trace::Vector`: A backtrace, as `backtrace()` and `catch_backtrace()` return it.
 
     # Returns
     - `Vector{StackTraces.StackFrame}`: The frames, innermost first.
     """
-    _caught_stacktrace() = stacktrace(catch_backtrace())
+    _stacktrace(trace::Vector) = stacktrace(trace)
 end
+
+"""
+$(TYPEDSIGNATURES)
+
+Stack trace of the exception being handled, without the C frames; empty when no exception is
+being handled.
+
+# Returns
+- `Vector{StackTraces.StackFrame}`: The frames, innermost first.
+"""
+_caught_stacktrace() = _stacktrace(catch_backtrace())

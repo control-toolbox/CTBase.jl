@@ -2,6 +2,10 @@
 
 This document outlines all breaking changes introduced in CTBase v0.18.0-beta compared to v0.17.4. Use this guide to migrate your code and understand the impact of these changes.
 
+## Non-breaking note (Unreleased)
+
+- **`Issue` and error path of the traits** ([#701](https://github.com/control-toolbox/CTBase.jl/pull/701)): both compile with `juliac --trim=safe`. **No breaking change**: the texts under `julia` are the same. No migration required.
+
 ## Non-breaking note (0.30.21)
 
 - **Display of the exceptions** ([#696](https://github.com/control-toolbox/CTBase.jl/issues/696)): internal functions of `Exceptions` are rewritten so that `showerror` compiles with `juliac --trim=safe`. **No breaking change**: the text displayed under `julia` is the same. Only code that calls the internal functions `_build_primary_pairs`, `_build_secondary_pairs` or `_print_pipe_field` is affected: the value of a field is now a vector of lines. No package of the ecosystem does. No migration required.

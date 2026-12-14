@@ -12,10 +12,11 @@ the shared throwers (`_throw_missing_trait`, `_throw_trait_not_implemented`), an
 with `#`). The first remaining frame is the user-facing caller.
 
 # Returns
-- `Symbol`: The name of the calling function, or `:unknown` if it cannot be determined.
+- `Symbol`: The name of the calling function, or `:unknown` if it cannot be determined, as in
+  a program compiled with `juliac --trim`, which has no names of functions to read.
 """
 function _caller_function_name()
-    stack = stacktrace()
+    stack = Exceptions._stacktrace(backtrace())
     for frame in stack
         func_name = frame.func
         func_str = string(func_name)
@@ -38,7 +39,9 @@ strict trait family.
 
 The offending caller is detected automatically from the stacktrace via
 [`CTBase.Traits._caller_function_name`](@extref), so the message names the user-facing predicate
-(`is_autonomous`, `is_variable`, …) rather than the internal machinery.
+(`is_autonomous`, `is_variable`, …) rather than the internal machinery. Where it cannot be
+detected (a program compiled with `juliac --trim`), the message names the accessor, which every
+predicate of the family calls.
 
 # Arguments
 - `obj`: The object that lacks the trait.
@@ -53,6 +56,7 @@ function _throw_missing_trait(
     obj, has_method::Symbol, accessor::Symbol, family::AbstractString
 )
     source_method = _caller_function_name()
+    source_method === :unknown && (source_method = accessor)
     return throw(
         Exceptions.IncorrectArgument(
             "Cannot call $(source_method) on object of type $(typeof(obj)): no $(family) trait";
