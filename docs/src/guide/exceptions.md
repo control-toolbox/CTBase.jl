@@ -426,7 +426,7 @@ This makes debugging faster by providing all the information needed to understan
 
 ### In a compiled program
 
-The display can be compiled with `juliac --trim=safe` on Julia 1.12 and 1.13. A compiled program must catch the exception, and find its type by `isa` before it calls `showerror`, since a call on a value of unknown type cannot be compiled:
+The display can be compiled with `juliac --trim=safe` on Julia 1.13. A compiled program must catch the exception, and find its type by `isa` before it calls `showerror`, since a call on a value of unknown type cannot be compiled:
 
 ```julia
 function report(@nospecialize(e))

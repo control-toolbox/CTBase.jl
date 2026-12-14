@@ -200,12 +200,6 @@ function test_exception_trim()
             Test.@test hints_type(e) === Vector{Exceptions._Field}
         end
 
-        Test.@testset "spaces" begin
-            Test.@test Exceptions._spaces(3) == "   "
-            Test.@test Exceptions._spaces(0) == ""
-            Test.@test Exceptions._spaces(-1) == ""
-        end
-
         Test.@testset "symbols are shown as Julia does" begin
             for name in (
                 split(

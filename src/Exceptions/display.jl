@@ -22,20 +22,6 @@ _lines(value) = String.(split(string(value), '\n'))
 """
 $(TYPEDSIGNATURES)
 
-Text of `n` spaces, written without `repeat` nor `rpad`, which `juliac --trim` cannot
-compile on Julia 1.12.
-
-# Arguments
-- `n::Int`: The number of spaces; none when it is negative.
-
-# Returns
-- `String`: The spaces.
-"""
-_spaces(n::Int) = String(fill(UInt8(' '), max(n, 0)))
-
-"""
-$(TYPEDSIGNATURES)
-
 Text of a symbol as Julia shows it (`:a`, `:(==)`, `Symbol("a b")`), written without
 `repr`, which `juliac --trim` cannot compile for a symbol.
 
@@ -196,7 +182,7 @@ function _issue_lines(issues::Vector{Issue})
     lines = String[]
     for (k, issue) in enumerate(issues)
         number = "$k. "
-        indent = _spaces(length(number))
+        indent = " "^length(number)
         text = String.(split(rstrip(issue.msg), '\n'))
         push!(lines, number * first(text))
         isnothing(issue.context) || push!(text, "Context: " * issue.context)
@@ -360,10 +346,9 @@ Print a pipe-formatted field with dynamic label alignment.
 """
 function _print_pipe_field(io::IO, field::_Field, max_len::Int)
     label, lines, color = field
-    padded = label * _spaces(max_len - length(label))
     for (i, line) in enumerate(lines)
         # continuation lines keep the │ prefix
-        start = i == 1 ? Core._bold(padded, io) : _spaces(max_len)
+        start = i == 1 ? Core._bold(rpad(label, max_len), io) : " "^max_len
         print(io, Core._dim("│", io), "  ", start, "  ")
         _print_colored(io, line, color)
         println(io)

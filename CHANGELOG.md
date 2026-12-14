@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### 🛠 Enhancements
 
-- **`Exceptions`: the display compiles with `juliac --trim=safe`** ([#696](https://github.com/control-toolbox/CTBase.jl/issues/696)): a compiled program that catches one of the seven exceptions can print it with `showerror`, with or without colour, and with `sprint(showerror, e)`. The fields to display have a concrete type, and the frames of interpreted code, which `stacktrace` cannot read in a compiled program, are looked up by CTBase, on Julia 1.12 and 1.13. Under `julia` the display is unchanged, location included; a compiled program prints the same text without the location.
+- **`Exceptions`: the display compiles with `juliac --trim=safe`** ([#696](https://github.com/control-toolbox/CTBase.jl/issues/696), [#698](https://github.com/control-toolbox/CTBase.jl/pull/698)): a compiled program that catches one of the seven exceptions can print it with `showerror`, with or without colour, and with `sprint(showerror, e)`. The fields to display have a concrete type, and the frames of interpreted code, which `stacktrace` cannot read in a compiled program, are looked up by CTBase, on Julia 1.13. Under `julia` the display is unchanged, location included; a compiled program prints the same text without the location.
 
 ### 🧪 Testing
 
