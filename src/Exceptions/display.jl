@@ -540,9 +540,12 @@ Show an issue as Julia does by default, as a call of its constructor with the va
 fields. Written out because `juliac --trim` cannot compile the default method.
 """
 function Base.show(io::IO, issue::Issue)
+    # the name of the type is short in a compact display, and where it is visible
     from = get(io, :module, Main)
-    visible = from isa Module && Base.isvisible(:Issue, @__MODULE__, from)
-    print(io, visible ? "Issue(" : "CTBase.Exceptions.Issue(")
+    short =
+        get(io, :compact, false) === true ||
+        (from isa Module && Base.isvisible(:Issue, @__MODULE__, from))
+    print(io, short ? "Issue(" : "CTBase.Exceptions.Issue(")
     show(io, issue.msg)
     for text in (issue.suggestion, issue.context)
         print(io, ", ")
