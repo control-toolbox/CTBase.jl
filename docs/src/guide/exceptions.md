@@ -441,6 +441,8 @@ end
 
 The text is the same as under `julia`, without the location on line 1.
 
+An [`Issue`](@ref CTBase.Exceptions.Issue) can be printed too. So can the error thrown when a trait is asked of an object that does not have it (see [Traits](@ref guide-traits)): its message then names the accessor of the trait, `time_dependence` for example, and not the function that was called, whose name a compiled program does not have.
+
 ## Best Practices
 
 - **Choose the right exception type**: Use the decision table above

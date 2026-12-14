@@ -219,6 +219,27 @@ function test_exception_trim()
             Test.@test Exceptions._join_symbols((:a, Symbol("b c"))) == "a, b c"
         end
 
+        Test.@testset "an issue is shown as Julia does by default" begin
+            for issue in (
+                    Exceptions.Issue("a"),
+                    Exceptions.Issue("a \"b\"\n\$c é"; context="line 3"),
+                    Exceptions.Issue(""; suggestion="s", context="\\t"),
+                ),
+                context in (
+                    :module => Main,
+                    :module => nothing,
+                    :module => Exceptions, # where `Issue` is visible
+                    :compact => true,
+                    :color => true,
+                )
+
+                Test.@test sprint(show, issue; context=context) ==
+                    sprint(Base.show_default, issue; context=context)
+            end
+            Test.@test string(Exceptions.Issue("a"; context="b")) ==
+                "CTBase.Exceptions.Issue(\"a\", nothing, \"b\")"
+        end
+
         Test.@testset "location" begin
             function shown_by(f)
                 try

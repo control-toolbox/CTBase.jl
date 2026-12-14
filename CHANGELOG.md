@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### 🛠 Enhancements
+
+- **`Exceptions` and `Traits`: two more paths compile with `juliac --trim=safe`**, on Julia 1.13 ([#701](https://github.com/control-toolbox/CTBase.jl/pull/701)), after the display of the exceptions ([#698](https://github.com/control-toolbox/CTBase.jl/pull/698)):
+  - `show` of an `Exceptions.Issue`, as in `println(issue)`: it has its own method, with the text Julia shows by default.
+  - the error thrown when a trait is asked of an object that does not have it, as in `is_autonomous(1)`: a program that calls a predicate on such an object can be compiled. The message is unchanged under `julia`; in a compiled program, where the name of the calling function is not available, it names the accessor of the trait (`time_dependence`).
+
+### 🧪 Testing
+
+- Text of an `Issue` compared with the one Julia shows by default; message of every function of the four strict trait families on an object without the trait, interpreted code included.
+
+### ✅ Compatibility
+
+- **No breaking changes**: no public name, field, constructor or displayed text changes. See [BREAKING.md](BREAKING.md).
+
 ## [0.30.21] - 2026-12-14
 
 ### 🛠 Enhancements
