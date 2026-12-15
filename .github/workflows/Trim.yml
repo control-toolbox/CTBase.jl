@@ -1,13 +1,9 @@
 name: Trim
 
-# CTBase still compiles with `juliac --trim=safe` (test/trim/check.jl), on the current
-# release of Julia.
-#
-# Red when it does not, and not required for a merge: JuliaC and the trimming are
-# experimental, and a new Julia needs the bound of src/Exceptions/location.jl to be raised.
-# Not on a release PR, which changes no code: `release.jl` refuses to merge it when any job
-# failed on its head commit. A run by hand is green even when the job is red, for the same
-# reason: a release waits for all the runs on the commit of main it starts from.
+# CTBase still compiles with `juliac --trim=safe`, on the current release of Julia:
+# test/trim/consumer.jl is compiled, run, and compared with `julia`. What is specific to
+# CTBase is in test/trim/trim.toml. Not required for a merge, and not run on a release PR:
+# https://github.com/control-toolbox/CTActions/blob/main/docs/workflows/trim.md
 
 on:
   pull_request:
@@ -18,25 +14,9 @@ on:
       - '.github/workflows/Trim.yml'
   workflow_dispatch:
 
-concurrency:
-  group: trim-${{ github.event.pull_request.number || github.run_id }}
-  cancel-in-progress: true
-
 permissions:
   contents: read
 
 jobs:
-  trim:
-    if: ${{ !startsWith(github.head_ref || github.ref_name, 'release/') }}
-    continue-on-error: ${{ github.event_name == 'workflow_dispatch' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: julia-actions/setup-julia@latest
-        with:
-          version: '1'
-      - name: Compile, run and compare with julia
-        run: julia --startup-file=no --color=no test/trim/check.jl
+  call:
+    uses: control-toolbox/CTActions/.github/workflows/trim.yml@main

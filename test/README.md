@@ -11,13 +11,15 @@ Testing conventions and execution rules:
 ## `trim/`: compilation with `juliac`
 
 `trim/consumer.jl` is a program that uses what CTBase keeps compilable with
-`juliac --trim=safe`. `trim/check.jl` compiles it, fails if a call is refused, and compares
-its output with the one of `julia`. It is not part of the test suite: the workflow `Trim`
-runs it on the pull requests that change the sources, outside releases, and it is not
-required for a merge. By hand, with the current release of Julia:
+`juliac --trim=safe`. The workflow `Trim` compiles it, fails if a call is refused, and compares
+its output with the one of `julia`. It is not part of the test suite: it runs on the pull
+requests that change the sources, outside releases, and it is not required for a merge. The
+check is the one of [CTActions](https://github.com/control-toolbox/CTActions/blob/main/docs/workflows/trim.md),
+and `trim/trim.toml` holds what is specific to CTBase. By hand, with the current release of
+Julia and a clone of CTActions:
 
 ```bash
-julia --startup-file=no test/trim/check.jl
+julia --startup-file=no ../CTActions/scripts/trim/check.jl .
 ```
 
 A new path that must stay compilable is added to `consumer.jl`. When a new release of Julia
