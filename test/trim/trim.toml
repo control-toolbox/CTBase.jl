@@ -1,0 +1,19 @@
+# What the workflow Trim needs to know of CTBase:
+# https://github.com/control-toolbox/CTActions/blob/main/docs/workflows/trim.md
+args = ["word"]
+last_line = "end of the program"
+advice = """
+On Julia 1.14 or later: the display of the exceptions compiles only on the versions in the
+bound of `src/Exceptions/location.jl` (`@static if ... VERSION < ...`). If the bound excludes
+this version, test the file on it, then raise the bound."""
+
+# A compiled program has no names of functions to read, hence two differences, by design.
+# No location after the name of an exception, on the first line of its display:
+[[comparable]]
+pattern = '^((?:\e\[\d+m)?[A-Z]\w+(?:\e\[0m)?) (?:\e\[2m)?→.*$'
+with = '\1'
+
+# A trait error names the accessor of the trait, not the function called:
+[[comparable]]
+pattern = 'Cannot call \w+ on object'
+with = "Cannot call (function) on object"

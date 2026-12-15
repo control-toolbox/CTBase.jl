@@ -1,7 +1,7 @@
 # What a program compiled with `juliac --trim=safe` can do with CTBase: print the exceptions
 # and the issues, read the traits, and meet the error of a missing trait.
 #
-# `check.jl` compiles this file, runs it, and compares its text with the one of `julia`. It is
+# The workflow `Trim` compiles this file, runs it, and compares its text with the one of `julia`. It is
 # a correct program under `julia` too:
 #   julia --project test/trim/consumer.jl
 #
