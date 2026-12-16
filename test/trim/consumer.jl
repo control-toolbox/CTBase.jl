@@ -82,7 +82,7 @@ function throw_full(k::Int, word::String)
             context="solver",
         ),
     )
-    throw(Exceptions.ExtensionError()) # no dependency: the constructor throws its own error
+    return throw(Exceptions.ExtensionError()) # no dependency: the constructor throws its own error
 end
 
 function throw_bare(k::Int, word::String)
@@ -93,7 +93,7 @@ function throw_bare(k::Int, word::String)
     k == 5 && throw(Exceptions.AmbiguousDescription((Symbol(word),)))
     k == 6 && throw(Exceptions.ExtensionError(:Plots))
     k == 7 && throw(Exceptions.SolverFailure("no convergence"))
-    throw(Exceptions.AmbiguousDescription(()))
+    return throw(Exceptions.AmbiguousDescription(()))
 end
 
 # each branch calls `print_it` on an exception of known type
