@@ -6,8 +6,6 @@ name: Weekly tests
 # failure. GitHub runs a schedule from the default branch only.
 
 on:
-  push: # TEMPORARY, to test this file from its branch; removed before the merge
-    branches: [weekly-tests]
   schedule:
     - cron: '0 4 * * 1' # every Monday, 04:00 UTC
   workflow_dispatch:
